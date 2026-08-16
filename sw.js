@@ -1,9 +1,11 @@
-const CACHE_NAME = 'investment-cockpit-v1';
+const CACHE_NAME = 'cockpit-v2-cache-v1';
 const ASSETS = [
   'index.html',
   'style.css',
   'app.js',
-  'manifest.json'
+  'manifest.json',
+  'https://cdn.tailwindcss.com',
+  'https://unpkg.com/lucide@latest'
 ];
 
 self.addEventListener('install', (e) => {

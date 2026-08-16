@@ -2,13 +2,10 @@
 <html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Investment Cockpit</title>
-  <meta name="theme-color" content="#020617">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Investment Cockpit V2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=192&h=192&q=80">
+  <meta name="theme-color" content="#0f172a">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -17,27 +14,873 @@
       theme: {
         extend: {
           colors: {
-            slate: {
-              950: '#020617'
-            }
+            darkbg: '#0b0f19',
+            darkcard: '#151c2c',
+            accent: '#3b82f6',
+            success: '#10b981',
+            warning: '#f59e0b',
+            danger: '#ef4444'
           }
         }
       }
     }
   </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-  <div id="root"></div>
+<body class="bg-darkbg text-slate-100 font-sans min-h-screen flex flex-col">
 
-  <!-- React, ReactDOM, HTM via ESM -->
-  <script type="module" src="app.js"></script>
+  <!-- Top Navigation Bar -->
+  <header class="bg-darkcard border-b border-slate-800 sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="bg-blue-600 p-2 rounded-lg text-white">
+        <i data-lucide="trending-up" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">INVESTMENT COCKPIT <span class="text-blue-500 text-xs font-semibold px-2 py-0.5 bg-blue-950 rounded-full border border-blue-800">V2 PRO</span></h1>
+        <p class="text-xs text-slate-400">Analyse, Allocation & Options Wheel</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2">
+      <button id="btn-run-tests" class="hidden md:flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 px-3 py-1.5 rounded border border-slate-700 transition">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+        <span>Lancer les Tests</span>
+      </button>
+      <div class="text-right hidden sm:block">
+        <p class="text-xs text-slate-400">Valeur Totale</p>
+        <p id="header-portfolio-value" class="text-sm font-bold text-emerald-400">0,00 €</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="flex flex-1 flex-col md:flex-row">
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-64 bg-darkcard border-r border-slate-800 p-4 flex flex-col justify-between space-y-6">
+      <nav class="space-y-1" id="main-nav">
+        <button data-target="dashboard" class="nav-item active w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Tableau de bord</span>
+        </button>
+        <button data-target="allocation" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="pie-chart" class="w-5 h-5"></i>
+          <span>Allocation Cible</span>
+        </button>
+        <button data-target="rebalancing" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="scale" class="w-5 h-5"></i>
+          <span>Rebalancement</span>
+        </button>
+        <button data-target="risk" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          <span>Analyse du Risque</span>
+        </button>
+        <button data-target="wheel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+          <span>Stratégie Wheel</span>
+        </button>
+        <button data-target="journal" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span>Journal & Thèses</span>
+        </button>
+        <button data-target="performance" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="line-chart" class="w-5 h-5"></i>
+          <span>Performance</span>
+        </button>
+        <button data-target="import" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+          <span>Import CSV</span>
+        </button>
+        <button data-target="academy" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          <span>Investment Academy</span>
+        </button>
+      </nav>
+
+      <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400">Flux Marché :</span>
+          <span id="market-status-badge" class="text-emerald-400 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Mock Actif
+          </span>
+        </div>
+        <button id="btn-reset-data" class="w-full text-center text-red-400 hover:text-red-300 py-1 border border-red-950 hover:border-red-800 rounded transition bg-red-950/20">
+          Réinitialiser les données
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 md:p-6 overflow-y-auto max-w-7xl mx-auto w-full space-y-6">
+      
+      <!-- ALERTS PANEL -->
+      <div id="global-alerts-container" class="space-y-2 hidden"></div>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view-section space-y-6">
+        <!-- Portfolio Health & Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Valeur Portefeuille</p>
+              <h3 id="dash-total-val" class="text-2xl font-bold mt-1">0,00 €</h3>
+              <p id="dash-total-change" class="text-xs mt-1 text-slate-400">--</p>
+            </div>
+            <div class="p-3 bg-blue-950/50 text-blue-400 rounded-lg border border-blue-900">
+              <i data-lucide="wallet" class="w-6 h-6"></i>
+            </div>
+          </div>
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Performance Latente</p>
+              <h3 id="dash-pnl-val" class="text-2xl font-bold mt-1">0,00 €</h3>
+              <p id="dash-pnl-pct" class="text-xs mt-1 text-slate-400">--</p>
+            </div>
+            <div class="p-3 bg-emerald-950/50 text-emerald-400 rounded-lg border border-emerald-900">
+              <i data-lucide="trending-up" class="w-6 h-6"></i>
+            </div>
+          </div>
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Primes Options (Wheel)</p>
+              <h3 id="dash-wheel-premiums" class="text-2xl font-bold mt-1">0,00 €</h3>
+              <p id="dash-wheel-cycles" class="text-xs mt-1 text-slate-400">0 cycles actifs</p>
+            </div>
+            <div class="p-3 bg-purple-950/50 text-purple-400 rounded-lg border border-purple-900">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+          </div>
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Dividendes Reçus</p>
+              <h3 id="dash-dividends" class="text-2xl font-bold mt-1">0,00 €</h3>
+              <p class="text-xs mt-1 text-slate-400">Cette année</p>
+            </div>
+            <div class="p-3 bg-amber-950/50 text-amber-400 rounded-lg border border-amber-900">
+              <i data-lucide="coins" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Portfolio Health Scores -->
+        <div class="bg-darkcard p-5 rounded-xl border border-slate-800">
+          <h3 class="text-base font-bold mb-4 flex items-center gap-2">
+            <i data-lucide="heart-pulse" class="text-rose-500"></i> Santé Globale du Portefeuille
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800 text-center">
+              <p class="text-xs text-slate-400">Diversification</p>
+              <p id="score-diversification" class="text-xl font-bold text-emerald-400 mt-1">--/10</p>
+              <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div id="bar-diversification" class="bg-emerald-500 h-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800 text-center">
+              <p class="text-xs text-slate-400">Concentration</p>
+              <p id="score-concentration" class="text-xl font-bold text-emerald-400 mt-1">--/10</p>
+              <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div id="bar-concentration" class="bg-emerald-500 h-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800 text-center">
+              <p class="text-xs text-slate-400">Respect Allocation</p>
+              <p id="score-allocation" class="text-xl font-bold text-emerald-400 mt-1">--/10</p>
+              <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div id="bar-allocation" class="bg-emerald-500 h-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800 text-center">
+              <p class="text-xs text-slate-400">Discipline & Thèses</p>
+              <p id="score-discipline" class="text-xl font-bold text-emerald-400 mt-1">--/10</p>
+              <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div id="bar-discipline" class="bg-emerald-500 h-full" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Asset Table -->
+        <div class="bg-darkcard rounded-xl border border-slate-800 overflow-hidden">
+          <div class="p-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-base font-bold">Vos Actifs & Prix en Direct</h3>
+            <button id="btn-add-asset-modal" class="bg-blue-600 hover:bg-blue-700 text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un Actif
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/50 text-xs text-slate-400 border-b border-slate-800">
+                  <th class="p-3">Actif</th>
+                  <th class="p-3">Catégorie</th>
+                  <th class="p-3 text-right">Quantité</th>
+                  <th class="p-3 text-right">PRU</th>
+                  <th class="p-3 text-right">Prix Actuel</th>
+                  <th class="p-3 text-right">Var. 24h</th>
+                  <th class="p-3 text-right">Valeur Totale</th>
+                  <th class="p-3 text-right">P&L Latent</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-assets-tbody" class="divide-y divide-slate-800 text-sm">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ALLOCATION -->
+      <section id="view-allocation" class="view-section space-y-6 hidden">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-xl font-bold">Allocation Cible & Écarts</h2>
+            <p class="text-xs text-slate-400">Définissez vos objectifs stratégiques par actif pour maintenir votre cap.</p>
+          </div>
+          <button id="btn-save-allocations" class="bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold px-4 py-2 rounded flex items-center gap-1 transition">
+            <i data-lucide="save" class="w-4 h-4"></i> Enregistrer l'Allocation
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Allocation Table -->
+          <div class="lg:col-span-2 bg-darkcard rounded-xl border border-slate-800 p-4 space-y-4">
+            <div class="flex justify-between items-center">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Ajustement des Cibles</h3>
+              <span id="allocation-total-badge" class="text-xs font-bold px-2.5 py-1 rounded bg-blue-950 text-blue-400 border border-blue-800">Total Cible : 0%</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900/50 text-xs text-slate-400 border-b border-slate-800">
+                    <th class="p-3">Actif</th>
+                    <th class="p-3 text-right">Actuel (€)</th>
+                    <th class="p-3 text-right">Actuel (%)</th>
+                    <th class="p-3 text-right" style="width: 120px;">Cible (%)</th>
+                    <th class="p-3 text-right">Écart</th>
+                    <th class="p-3 text-center">Statut</th>
+                  </tr>
+                </thead>
+                <tbody id="allocation-tbody" class="divide-y divide-slate-800 text-sm">
+                  <!-- Dynamic rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Allocation Visualizer -->
+          <div class="bg-darkcard rounded-xl border border-slate-800 p-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Visualisation de l'Écart</h3>
+              <div class="space-y-4" id="allocation-visual-list">
+                <!-- Dynamic progress bars comparing actual vs target -->
+              </div>
+            </div>
+            <div class="mt-6 p-3 bg-slate-900 rounded-lg border border-slate-800 text-xs text-slate-400 space-y-1">
+              <p class="font-semibold text-slate-300">Légende des indicateurs :</p>
+              <p>🟢 Conforme (écart &lt; 2%)</p>
+              <p>🟠 Légèrement éloigné (écart entre 2% et 5%)</p>
+              <p>🔴 Fortement éloigné (écart &gt; 5%)</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: REBALANCING -->
+      <section id="view-rebalancing" class="view-section space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold">Simulateur de Rebalancement Intelligent</h2>
+          <p class="text-xs text-slate-400">Calculez comment répartir vos nouveaux capitaux pour corriger vos écarts d'allocation sans vendre vos lignes existantes.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Input Panel -->
+          <div class="bg-darkcard rounded-xl border border-slate-800 p-5 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Nouveau Versement</h3>
+            <div class="space-y-2">
+              <label class="block text-xs text-slate-400">Montant à investir (€)</label>
+              <div class="relative">
+                <input type="number" id="rebalance-amount-input" value="1000" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500" placeholder="Ex: 1000">
+                <span class="absolute right-3 top-2.5 text-slate-500 text-sm">€</span>
+              </div>
+            </div>
+            <button id="btn-calculate-rebalance" class="w-full bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2.5 rounded transition flex items-center justify-center gap-2">
+              <i data-lucide="calculator" class="w-4 h-4"></i> Calculer la Répartition
+            </button>
+            <div class="p-3 bg-blue-950/30 border border-blue-900/50 rounded text-xs text-blue-400 space-y-1">
+              <p class="font-semibold">Règle d'or V2 :</p>
+              <p>L'algorithme priorise la réduction des écarts par l'apport de nouveaux capitaux. Aucune vente forcée n'est suggérée.</p>
+            </div>
+          </div>
+
+          <!-- Results Panel -->
+          <div class="lg:col-span-2 bg-darkcard rounded-xl border border-slate-800 p-5 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Répartition Suggérée & Simulation</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900/50 text-xs text-slate-400 border-b border-slate-800">
+                    <th class="p-3">Actif</th>
+                    <th class="p-3 text-right">Allocation Actuelle</th>
+                    <th class="p-3 text-right text-blue-400">Montant à Ajouter</th>
+                    <th class="p-3 text-right">Nouvelle Allocation</th>
+                    <th class="p-3 text-right">Cible</th>
+                  </tr>
+                </thead>
+                <tbody id="rebalance-tbody" class="divide-y divide-slate-800 text-sm">
+                  <tr>
+                    <td colspan="5" class="p-4 text-center text-slate-500">Saisissez un montant et cliquez sur Calculer.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: RISK ANALYSIS -->
+      <section id="view-risk" class="view-section space-y-6 hidden">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-xl font-bold">Analyse Avancée du Risque & Concentration</h2>
+            <p class="text-xs text-slate-400">Visualisez vos expositions sous plusieurs angles et configurez vos alertes de sécurité.</p>
+          </div>
+          <button id="btn-risk-settings-modal" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded border border-slate-700 flex items-center gap-1 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i> Seuils d'Alerte
+          </button>
+        </div>
+
+        <!-- Risk Alerts -->
+        <div id="risk-alerts-box" class="space-y-2"></div>
+
+        <!-- Concentration Breakdowns -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Asset & Strategy -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">Par Actif & Stratégie</h3>
+            <div class="space-y-4">
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Top Actifs</p>
+                <div id="risk-breakdown-assets" class="space-y-2"></div>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Par Stratégie</p>
+                <div id="risk-breakdown-strategies" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sector & Geography -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">Par Secteur & Géographie</h3>
+            <div class="space-y-4">
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Secteurs d'Activité</p>
+                <div id="risk-breakdown-sectors" class="space-y-2"></div>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Géographie</p>
+                <div id="risk-breakdown-geography" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Currency & Asset Class -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">Devises & Classes d'Actifs</h3>
+            <div class="space-y-4">
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Exposition Devise</p>
+                <div id="risk-breakdown-currencies" class="space-y-2"></div>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Classes d'Actifs</p>
+                <div id="risk-breakdown-classes" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: WHEEL STRATEGY -->
+      <section id="view-wheel" class="view-section space-y-6 hidden">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-xl font-bold">Suivi de la Stratégie Wheel (Options)</h2>
+            <p class="text-xs text-slate-400">Gérez vos cycles Cash Secured Put (CSP) et Covered Call (CC) de manière structurée.</p>
+          </div>
+          <button id="btn-add-wheel-cycle-modal" class="bg-purple-600 hover:bg-purple-700 text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Nouveau Cycle Wheel
+          </button>
+        </div>
+
+        <!-- Wheel Metrics -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div class="bg-darkcard p-3 rounded-lg border border-slate-800 text-center">
+            <p class="text-xs text-slate-400">Primes Cumulées</p>
+            <p id="wheel-metric-premiums" class="text-lg font-bold text-purple-400 mt-1">0,00 €</p>
+          </div>
+          <div class="bg-darkcard p-3 rounded-lg border border-slate-800 text-center">
+            <p class="text-xs text-slate-400">P&L Réalisé Options</p>
+            <p id="wheel-metric-realized" class="text-lg font-bold text-emerald-400 mt-1">0,00 €</p>
+          </div>
+          <div class="bg-darkcard p-3 rounded-lg border border-slate-800 text-center">
+            <p class="text-xs text-slate-400">Cycles Actifs / Total</p>
+            <p id="wheel-metric-cycles-count" class="text-lg font-bold text-slate-200 mt-1">0 / 0</p>
+          </div>
+          <div class="bg-darkcard p-3 rounded-lg border border-slate-800 text-center">
+            <p class="text-xs text-slate-400">Taux d'Assignation</p>
+            <p id="wheel-metric-assign-rate" class="text-lg font-bold text-amber-400 mt-1">0%</p>
+          </div>
+          <div class="bg-darkcard p-3 rounded-lg border border-slate-800 text-center col-span-2 md:col-span-1">
+            <p class="text-xs text-slate-400">Rendement Ann. Indicatif</p>
+            <p id="wheel-metric-annualized" class="text-lg font-bold text-blue-400 mt-1">0,00 %</p>
+            <span class="text-[9px] text-slate-500 block">Non garanti</span>
+          </div>
+        </div>
+
+        <!-- Active Cycles & Timelines -->
+        <div class="space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Cycles Actifs & Historique</h3>
+          <div id="wheel-cycles-container" class="space-y-4">
+            <!-- Dynamic Wheel Cycles with visual timelines -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: INVESTMENT JOURNAL -->
+      <section id="view-journal" class="view-section space-y-6 hidden">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-xl font-bold">Journal d'Investissement & Thèses</h2>
+            <p class="text-xs text-slate-400">Documentez vos décisions d'investissement pour éviter les biais cognitifs et suivre vos thèses de départ.</p>
+          </div>
+          <button id="btn-add-thesis-modal" class="bg-blue-600 hover:bg-blue-700 text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Nouvelle Thèse
+          </button>
+        </div>
+
+        <!-- Thesis Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="theses-container">
+          <!-- Dynamic Thesis Cards -->
+        </div>
+      </section>
+
+      <!-- VIEW: PERFORMANCE -->
+      <section id="view-performance" class="view-section space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold">Performance Avancée</h2>
+          <p class="text-xs text-slate-400">Distinguez clairement la performance réelle du marché de l'effet de vos apports réguliers.</p>
+        </div>
+
+        <!-- Performance Split -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-darkcard p-5 rounded-xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+              <i data-lucide="trending-up" class="text-emerald-400"></i> Performance Générée par le Marché
+            </h3>
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-400">Plus-values latentes :</span>
+                <span id="perf-market-pnl" class="font-semibold text-emerald-400">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-400">Dividendes perçus :</span>
+                <span id="perf-market-divs" class="font-semibold text-emerald-400">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-400">Primes d'options encaissées :</span>
+                <span id="perf-market-options" class="font-semibold text-emerald-400">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm border-t border-slate-800 pt-2">
+                <span class="text-slate-300 font-medium">Performance Réelle Totale :</span>
+                <span id="perf-market-total" class="font-bold text-emerald-400">0,00 €</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-darkcard p-5 rounded-xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+              <i data-lucide="arrow-up-right" class="text-blue-400"></i> Impact des Apports (Épargne)
+            </h3>
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-400">Total des fonds investis (Apports) :</span>
+                <span id="perf-contributions-total" class="font-semibold text-blue-400">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-400">Frais de courtage cumulés :</span>
+                <span id="perf-fees-total" class="font-semibold text-rose-400">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm border-t border-slate-800 pt-2">
+                <span class="text-slate-300 font-medium">Valeur Actuelle du Portefeuille :</span>
+                <span id="perf-current-value" class="font-bold text-slate-100">0,00 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown Tables -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Strategy Performance -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Performance par Stratégie</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="pb-2">Stratégie</th>
+                    <th class="pb-2 text-right">Valeur</th>
+                    <th class="pb-2 text-right">P&L</th>
+                  </tr>
+                </thead>
+                <tbody id="perf-strategy-tbody" class="divide-y divide-slate-800/50">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Account Performance -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Performance par Compte</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="pb-2">Compte</th>
+                    <th class="pb-2 text-right">Valeur</th>
+                    <th class="pb-2 text-right">P&L</th>
+                  </tr>
+                </thead>
+                <tbody id="perf-account-tbody" class="divide-y divide-slate-800/50">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Asset Performance -->
+          <div class="bg-darkcard p-4 rounded-xl border border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Performance par Actif</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="pb-2">Actif</th>
+                    <th class="pb-2 text-right">Valeur</th>
+                    <th class="pb-2 text-right">P&L</th>
+                  </tr>
+                </thead>
+                <tbody id="perf-asset-tbody" class="divide-y divide-slate-800/50">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CSV IMPORT -->
+      <section id="view-import" class="view-section space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold">Importateur de Transactions CSV Universel</h2>
+          <p class="text-xs text-slate-400">Importez facilement vos données depuis Interactive Brokers, Boursobank ou tout autre courtier.</p>
+        </div>
+
+        <div class="bg-darkcard rounded-xl border border-slate-800 p-6 space-y-6">
+          <!-- Step Progress -->
+          <div class="flex items-center justify-between max-w-xl mx-auto text-xs font-medium text-slate-400">
+            <div class="flex flex-col items-center space-y-1 text-blue-400" id="import-step-1">
+              <span class="w-6 h-6 rounded-full bg-blue-950 border border-blue-500 flex items-center justify-center">1</span>
+              <span>Fichier & Modèle</span>
+            </div>
+            <div class="h-0.5 bg-slate-800 flex-1 mx-2"></div>
+            <div class="flex flex-col items-center space-y-1" id="import-step-2">
+              <span class="w-6 h-6 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">2</span>
+              <span>Mapping</span>
+            </div>
+            <div class="h-0.5 bg-slate-800 flex-1 mx-2"></div>
+            <div class="flex flex-col items-center space-y-1" id="import-step-3">
+              <span class="w-6 h-6 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">3</span>
+              <span>Prévisualisation</span>
+            </div>
+          </div>
+
+          <!-- Step 1 Content -->
+          <div id="import-content-1" class="space-y-4 max-w-xl mx-auto">
+            <div class="space-y-2">
+              <label class="block text-sm font-medium">Sélectionnez un modèle de courtier</label>
+              <select id="import-template-select" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+                <option value="generic">Générique / Personnalisé</option>
+                <option value="ibkr">Interactive Brokers</option>
+                <option value="bourso">Boursobank</option>
+              </select>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-sm font-medium">Collez vos lignes CSV ou chargez un fichier</label>
+              <textarea id="import-csv-textarea" rows="6" class="w-full bg-slate-900 border border-slate-700 rounded p-3 text-xs font-mono text-white focus:outline-none focus:border-blue-500" placeholder="Date,Ticker,Type,Quantite,Prix,Frais&#10;2023-10-25,AAPL,BUY,10,175.50,1.50&#10;2023-10-26,MSFT,BUY,5,330.20,2.00"></textarea>
+            </div>
+            <button id="btn-import-next-1" class="w-full bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">Analyser le CSV</button>
+          </div>
+
+          <!-- Step 2 Content -->
+          <div id="import-content-2" class="space-y-4 max-w-xl mx-auto hidden">
+            <h3 class="text-sm font-bold">Faites correspondre les colonnes détectées</h3>
+            <div class="space-y-3" id="import-mapping-container">
+              <!-- Dynamic mapping dropdowns -->
+            </div>
+            <div class="flex space-x-3">
+              <button id="btn-import-back-2" class="w-1/2 bg-slate-800 hover:bg-slate-700 text-sm font-semibold py-2 rounded transition">Retour</button>
+              <button id="btn-import-next-2" class="w-1/2 bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">Générer la prévisualisation</button>
+            </div>
+          </div>
+
+          <!-- Step 3 Content -->
+          <div id="import-content-3" class="space-y-4 hidden">
+            <h3 class="text-sm font-bold">Prévisualisation des transactions à importer</h3>
+            <div class="overflow-x-auto max-h-60 border border-slate-800 rounded">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900 sticky top-0">
+                  <tr>
+                    <th class="p-2">Date</th>
+                    <th class="p-2">Ticker</th>
+                    <th class="p-2">Type</th>
+                    <th class="p-2 text-right">Quantité</th>
+                    <th class="p-2 text-right">Prix</th>
+                    <th class="p-2 text-right">Frais</th>
+                  </tr>
+                </thead>
+                <tbody id="import-preview-tbody" class="divide-y divide-slate-800">
+                  <!-- Dynamic preview rows -->
+                </tbody>
+              </table>
+            </div>
+            <div class="flex space-x-3 max-w-xl mx-auto">
+              <button id="btn-import-back-3" class="w-1/2 bg-slate-800 hover:bg-slate-700 text-sm font-semibold py-2 rounded transition">Retour</button>
+              <button id="btn-import-confirm" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold py-2 rounded transition">Valider & Importer</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ACADEMY -->
+      <section id="view-academy" class="view-section space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold">Investment Academy</h2>
+          <p class="text-xs text-slate-400">Concepts clés de la gestion de portefeuille et de la stratégie d'options inspirés des meilleures pratiques.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="academy-container">
+          <!-- Dynamic educational cards -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: ADD ASSET -->
+  <div id="modal-add-asset" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-darkcard border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">Ajouter un Actif</h3>
+        <button class="modal-close text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-add-asset" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Ticker / Symbole</label>
+            <input type="text" id="asset-ticker" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: AAPL">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nom complet</label>
+            <input type="text" id="asset-name" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: Apple Inc.">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Catégorie</label>
+            <select id="asset-category" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+              <option value="Stock">Action</option>
+              <option value="ETF">ETF</option>
+              <option value="Bond">Obligation</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Secteur</label>
+            <input type="text" id="asset-sector" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: Technologie">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Géographie</label>
+            <input type="text" id="asset-geography" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: USA">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Devise</label>
+            <input type="text" id="asset-currency" value="EUR" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Compte</label>
+            <input type="text" id="asset-account" value="PEA" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Quantité</label>
+            <input type="number" step="any" id="asset-qty" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">PRU (€)</label>
+            <input type="number" step="any" id="asset-pru" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cible (%)</label>
+            <input type="number" id="asset-target" value="0" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">Ajouter au Portefeuille</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD THESIS -->
+  <div id="modal-add-thesis" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-darkcard border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">Nouvelle Thèse d'Investissement</h3>
+        <button class="modal-close text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-add-thesis" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Actif associé</label>
+          <select id="thesis-asset-select" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+            <!-- Dynamic options -->
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Thèse principale (Pourquoi cet achat ?)</label>
+          <textarea id="thesis-text" required rows="2" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: Leader incontesté du cloud avec forte récurrence..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Objectif de cours (€)</label>
+            <input type="number" step="any" id="thesis-target-price" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Horizon de détention</label>
+            <input type="text" id="thesis-horizon" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: 5 ans, Long terme">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Risques identifiés</label>
+          <input type="text" id="thesis-risks" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: Régulation accrue, concurrence de l'IA">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Critères d'invalidation (Quand vendre ?)</label>
+          <input type="text" id="thesis-invalidation" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: Croissance sous les 10% pendant 2 trimestres">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Score de confiance (1 à 10)</label>
+          <input type="number" min="1" max="10" id="thesis-confidence" value="8" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">Enregistrer la Thèse</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD WHEEL CYCLE -->
+  <div id="modal-add-wheel-cycle" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-darkcard border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">Nouveau Cycle Wheel</h3>
+        <button class="modal-close text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-add-wheel-cycle" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Sous-jacent (Ticker)</label>
+          <input type="text" id="wheel-underlying" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="Ex: TSLA">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Type d'Option Initial</label>
+            <select id="wheel-option-type" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+              <option value="PUT">Cash Secured Put (CSP)</option>
+              <option value="CALL">Covered Call (CC)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Strike ($ / €)</label>
+            <input type="number" step="any" id="wheel-strike" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Prime perçue (€)</label>
+            <input type="number" step="any" id="wheel-premium" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Date d'expiration</label>
+            <input type="date" id="wheel-expiration" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-sm font-semibold py-2 rounded transition">Lancer le Cycle</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RISK SETTINGS -->
+  <div id="modal-risk-settings" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-darkcard border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">Configuration des Seuils d'Alerte</h3>
+        <button class="modal-close text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-risk-settings" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Concentration max par Actif (%)</label>
+          <input type="number" id="risk-threshold-asset" value="15" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Concentration max par Secteur (%)</label>
+          <input type="number" id="risk-threshold-sector" value="30" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Exposition max Stratégie Wheel (%)</label>
+          <input type="number" id="risk-threshold-wheel" value="20" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">Enregistrer les Seuils</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TEST RESULTS -->
+  <div id="modal-test-results" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-darkcard border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="shield-check" class="text-emerald-400"></i> Résultats des Tests Unitaires
+        </h3>
+        <button class="modal-close text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="test-results-content" class="space-y-2 max-h-96 overflow-y-auto font-mono text-xs bg-slate-900 p-3 rounded border border-slate-800">
+        <!-- Test outputs -->
+      </div>
+      <button class="modal-close w-full bg-slate-800 hover:bg-slate-700 text-sm font-semibold py-2 rounded transition">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-darkcard border-t border-slate-800 py-4 px-6 text-center text-xs text-slate-500 mt-auto">
+    <p>© 2023-2024 Investment Cockpit V2. Conçu pour un suivi rigoureux et sans biais. Aucune recommandation financière automatisée.</p>
+  </footer>
+
+  <!-- App Logic -->
+  <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js')
-          .then(reg => console.log('Service Worker registered'))
-          .catch(err => console.log('Service Worker registration failed', err));
+        navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed', err));
       });
     }
   </script>
