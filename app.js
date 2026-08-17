@@ -1,1110 +1,1018 @@
-/**
- * Investment Cockpit V2 - Core Application Logic
- */
-
-// --- 1. DATA MODELS & INITIAL STATE (V1 + V2 Migration) ---
+// State Management
 const DEFAULT_STATE = {
-  assets: [
-    { id: '1', ticker: 'URW', name: 'Unibail-Rodamco-Westfield', category: 'Stock', sector: 'Immobilier', geography: 'Europe', currency: 'EUR', account: 'PEA', qty: 50, pru: 62.50, targetPercent: 15 },
-    { id: '2', ticker: 'CW8', name: 'Amundi MSCI World ETF', category: 'ETF', sector: 'Diversifié', geography: 'Global', currency: 'EUR', account: 'PEA', qty: 45, pru: 410.00, targetPercent: 50 },
-    { id: '3', ticker: 'NVDA', name: 'NVIDIA Corporation', category: 'Stock', sector: 'Technologie', geography: 'USA', currency: 'USD', account: 'Compte Titres', qty: 12, pru: 115.00, targetPercent: 15 },
-    { id: '4', ticker: 'OBLI', name: 'iShares Core € Corp Bond', category: 'Bond', sector: 'Obligations', geography: 'Europe', currency: 'EUR', account: 'Assurance Vie', qty: 100, pru: 120.00, targetPercent: 15 },
-    { id: '5', ticker: 'CASH', name: 'Liquidités EUR', category: 'Cash', sector: 'Cash', geography: 'Europe', currency: 'EUR', account: 'PEA', qty: 1500, pru: 1.00, targetPercent: 5 }
-  ],
-  transactions: [
-    { id: 't1', assetId: '1', type: 'BUY', qty: 50, price: 62.50, fees: 5.00, date: '2023-01-15' },
-    { id: 't2', assetId: '2', type: 'BUY', qty: 45, price: 410.00, fees: 12.00, date: '2023-02-20' },
-    { id: 't3', assetId: '3', type: 'BUY', qty: 12, price: 115.00, fees: 2.50, date: '2023-03-10' },
-    { id: 't4', assetId: '4', type: 'BUY', qty: 100, price: 120.00, fees: 0.00, date: '2023-04-05' },
-    { id: 't5', assetId: '1', type: 'DIVIDEND', qty: 50, price: 3.20, fees: 0.00, date: '2023-07-01' }
-  ],
-  theses: [
-    {
-      id: 'th1',
-      assetId: '3',
-      thesis: 'Leader mondial incontesté des puces d\'accélération IA avec des barrières à l\'entrée massives (CUDA).',
-      reasons: 'Forte croissance des centres de données, marge brute supérieure à 75%.',
-      targetPrice: 160,
-      expectedHoldingPeriod: '3-5 ans',
-      risks: 'Concurrence des hyperscalers concevant leurs propres puces, tensions géopolitiques à Taïwan.',
-      invalidationCriteria: 'Perte de parts de marché majeures au profit d\'AMD ou baisse drastique des marges.',
-      confidenceScore: 9
+    portfolio: {
+        value: 87450,
+        performance: 8.7,
+        accounts: [
+            { id: 'pea', name: 'PEA Fortuneo', value: 62450 },
+            { id: 'cto', name: 'CTO Interactive Brokers', value: 25000 }
+        ],
+        positions: [
+            { ticker: 'VUAA', name: 'Vanguard S&P 500', qty: 80, avgPrice: 75, value: 6800, perf: 13.3, sector: 'ETF', country: 'US', thesis: 'Core holding pour la croissance long terme de l\'économie américaine.' },
+            { ticker: 'NVDA', name: 'NVIDIA Corp', qty: 15, avgPrice: 480, value: 17200, perf: 45.2, sector: 'Technology', country: 'US', thesis: 'Leader incontesté des puces IA. Forte croissance mais valorisation exigeante.' },
+            { ticker: 'ASML', name: 'ASML Holding', qty: 5, avgPrice: 850, value: 4250, perf: 8.5, sector: 'Technology', country: 'NL', thesis: 'Monopole technologique sur les machines EUV. Moat exceptionnel.' },
+            { ticker: 'O', name: 'Realty Income', qty: 120, avgPrice: 55, value: 6600, perf: -2.1, sector: 'Real Estate', country: 'US', thesis: 'Dividende mensuel stable. Idéal pour générer de la trésorerie passive.' },
+            { ticker: 'AAPL-PUT-220', name: 'AAPL Put $220 45 DTE', qty: 2, avgPrice: 3.5, value: 700, perf: 15.0, sector: 'Options', country: 'US', thesis: 'Stratégie Wheel sur Apple. Objectif d\'entrer sous 220 ou d\'encaisser la prime.' }
+        ]
+    },
+    strategies: [
+        { id: 'lt', name: 'Long Term Growth', targetAlloc: 60, currentAlloc: 58, rules: 'Investir dans des ETF larges et des leaders technologiques à fort moat. Maximum 15% par ligne individuelle.', compliance: 92 },
+        { id: 'wheel', name: 'Wheel Strategy', targetAlloc: 20, currentAlloc: 18, rules: 'Vendre des Cash-Secured Puts à 0.30 delta, 30-45 DTE. Accepter l\'assignation uniquement sur des dossiers solides.', compliance: 74 },
+        { id: 'dividend', name: 'Dividend Income', targetAlloc: 20, currentAlloc: 24, rules: 'Focus sur les aristocrates de dividendes avec un payout ratio inférieur à 70%.', compliance: 81 }
+    ],
+    goals: [
+        { id: 'g1', name: 'Retraite Anticipée', current: 87450, target: 500000, date: '2035-12-31', monthlyContribution: 1000 },
+        { id: 'g2', name: 'Apport Immobilier', current: 15000, target: 50000, date: '2027-06-30', monthlyContribution: 500 }
+    ],
+    history: [
+        { date: '2024-10-15', type: 'Achat', asset: 'VUAA', qty: 5, price: 78, total: 390 },
+        { date: '2024-10-10', type: 'Option Premium', asset: 'AAPL Put $220', qty: 2, price: 3.5, total: 700 },
+        { date: '2024-10-01', type: 'Dividende', asset: 'O', qty: 120, price: 0.26, total: 31.2 }
+    ],
+    journal: [
+        { id: 'j1', date: '2024-10-10', asset: 'AAPL', type: 'Option', why: 'Vente de Put pour initier la Wheel. Apple est solide sous 220.', hypothesis: 'Le support technique à 215 devrait tenir à court terme.', risk: 'Baisse brutale du marché tech.', horizon: '45 jours', invalidation: 'Chute sous 200 sans raison fondamentale.' }
+    ],
+    alertsConfig: {
+        maxPositionSize: 15,
+        maxAllocationDrift: 5,
+        wheelMaxExposure: 25
+    },
+    aiSettings: {
+        provider: 'demo',
+        apiKey: '',
+        endpoint: ''
     }
-  ],
-  wheelCycles: [
-    {
-      id: 'w1',
-      underlyingAsset: 'TSLA',
-      status: 'Active',
-      startDate: '2023-10-01',
-      premiumCollected: 450,
-      realizedPnL: 250,
-      notes: 'Cycle démarré par la vente d\'un CSP à 200$.',
-      trades: [
-        { id: 'wt1', type: 'PUT', contractType: 'CSP', strike: 200, expiration: '2023-11-15', premium: 4.50, quantity: 1, fees: 2.50, status: 'ASSIGNED', underlyingPrice: 195 },
-        { id: 'wt2', type: 'CALL', contractType: 'CC', strike: 210, expiration: '2023-12-15', premium: 3.20, quantity: 1, fees: 2.50, status: 'OPEN', underlyingPrice: 205 }
-      ]
-    }
-  ],
-  riskSettings: {
-    maxAssetPercent: 15,
-    maxSectorPercent: 30,
-    maxWheelPercent: 20
-  }
 };
 
-let state = JSON.parse(localStorage.getItem('investment_cockpit_v2_state')) || DEFAULT_STATE;
+let state = JSON.parse(localStorage.getItem('investment_copilot_state')) || DEFAULT_STATE;
 
+// Save state helper
 function saveState() {
-  localStorage.setItem('investment_cockpit_v2_state', JSON.stringify(state));
-  updateUI();
+    localStorage.setItem('investment_copilot_state', JSON.stringify(state));
+    renderAll();
 }
 
-// --- 2. MARKET DATA SERVICE (Abstraction & Mocking) ---
-const MarketDataService = {
-  cache: {},
-  
-  getMarketData(ticker) {
-    // Simple mock generator with cache
-    if (this.cache[ticker]) {
-      return this.cache[ticker];
-    }
-
-    let basePrice = 100;
-    if (ticker === 'URW') basePrice = 68.40;
-    if (ticker === 'CW8') basePrice = 445.20;
-    if (ticker === 'NVDA') basePrice = 128.50;
-    if (ticker === 'OBLI') basePrice = 118.90;
-    if (ticker === 'CASH') basePrice = 1.00;
-    if (ticker === 'TSLA') basePrice = 212.00;
-
-    const changePercent = (Math.random() * 4 - 2); // -2% to +2%
-    const currentPrice = ticker === 'CASH' ? 1.00 : basePrice * (1 + changePercent / 100);
-    const previousClose = basePrice;
-    const dailyChange = currentPrice - previousClose;
-
-    const data = {
-      currentPrice: parseFloat(currentPrice.toFixed(2)),
-      previousClose: parseFloat(previousClose.toFixed(2)),
-      dailyChange: parseFloat(dailyChange.toFixed(2)),
-      dailyChangePercent: parseFloat(((dailyChange / previousClose) * 100).toFixed(2)),
-      historicalPrices: [basePrice * 0.95, basePrice * 0.98, basePrice * 1.02, currentPrice]
-    };
-
-    this.cache[ticker] = data;
-    return data;
-  },
-
-  refreshAll() {
-    this.cache = {}; // Clear cache to simulate live update
-  }
-};
-
-// --- 3. CALCULATIONS & CORE LOGIC ---
-
-function getPortfolioMetrics() {
-  let totalValue = 0;
-  let totalCost = 0;
-  let dailyChangeSum = 0;
-
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const currentVal = asset.qty * market.currentPrice;
-    const costVal = asset.qty * asset.pru;
+// View Switcher
+function switchView(viewId) {
+    document.querySelectorAll('.view-section').forEach(section => section.classList.add('hidden'));
+    document.getElementById(`view-${viewId}`).classList.remove('hidden');
     
-    totalValue += currentVal;
-    totalCost += costVal;
-    dailyChangeSum += asset.qty * market.dailyChange;
-  });
-
-  const totalPnL = totalValue - totalCost;
-  const totalPnLPct = totalCost > 0 ? (totalPnL / totalCost) * 100 : 0;
-  const dailyChangePct = totalValue > 0 ? (dailyChangeSum / totalValue) * 100 : 0;
-
-  // Options premiums
-  let totalOptionPremiums = 0;
-  let activeCyclesCount = 0;
-  state.wheelCycles.forEach(cycle => {
-    totalOptionPremiums += cycle.premiumCollected;
-    if (cycle.status === 'Active') activeCyclesCount++;
-  });
-
-  // Dividends
-  let totalDividends = 0;
-  state.transactions.forEach(t => {
-    if (t.type === 'DIVIDEND') {
-      totalDividends += t.qty * t.price;
-    }
-  });
-
-  return {
-    totalValue,
-    totalCost,
-    totalPnL,
-    totalPnLPct,
-    dailyChangeSum,
-    dailyChangePct,
-    totalOptionPremiums,
-    activeCyclesCount,
-    totalDividends
-  };
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.getAttribute('onclick').includes(viewId));
+    if (activeBtn) activeBtn.classList.add('active');
 }
 
-// Rebalancing Algorithm (No-sell priority)
-function calculateRebalancing(amountToInvest) {
-  const metrics = getPortfolioMetrics();
-  const totalTargetValue = metrics.totalValue + amountToInvest;
+// Initialize App
+document.addEventListener('DOMContentLoaded', () => {
+    renderAll();
+    // Set initial alert config values in inputs
+    document.getElementById('threshold-max-pos').value = state.alertsConfig.maxPositionSize;
+    document.getElementById('threshold-drift').value = state.alertsConfig.maxAllocationDrift;
+    document.getElementById('threshold-wheel').value = state.alertsConfig.wheelMaxExposure;
+    document.getElementById('ai-provider-select').value = state.aiSettings.provider;
+    document.getElementById('ai-api-key').value = state.aiSettings.apiKey;
+    toggleApiKeyInput();
+});
 
-  // Calculate ideal target values and current values
-  const rebalanceData = state.assets.map(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const currentVal = asset.qty * market.currentPrice;
-    const targetVal = totalTargetValue * (asset.targetPercent / 100);
-    const gap = targetVal - currentVal;
+// Render All Components
+function renderAll() {
+    calculatePortfolioValue();
+    renderDashboard();
+    renderStrategies();
+    renderStockPicking();
+    renderJournalAndAlerts();
+    updateAiBadge();
+}
+
+// Dynamic Calculations
+function calculatePortfolioValue() {
+    let total = 0;
+    state.portfolio.positions.forEach(pos => {
+        total += pos.qty * pos.avgPrice * (1 + (pos.perf / 100));
+    });
+    state.portfolio.value = Math.round(total);
+    
+    // Update goals current values
+    if (state.goals.length > 0) {
+        state.goals[0].current = state.portfolio.value;
+    }
+}
+
+function calculateHealthScore() {
+    // 1. Diversification (Max 20 pts)
+    const maxPosSize = Math.max(...state.portfolio.positions.map(p => ((p.qty * p.avgPrice * (1 + p.perf/100)) / state.portfolio.value) * 100));
+    const divScore = maxPosSize > state.alertsConfig.maxPositionSize ? Math.max(0, 20 - (maxPosSize - state.alertsConfig.maxPositionSize) * 2) : 20;
+
+    // 2. Strategic Consistency (Max 20 pts)
+    let driftSum = 0;
+    state.strategies.forEach(s => {
+        driftSum += Math.abs(s.targetAlloc - s.currentAlloc);
+    });
+    const allocScore = Math.max(0, 20 - driftSum);
+
+    // 3. Discipline (Max 20 pts)
+    // Ratio of positions with documented theses
+    const positionsWithThesis = state.portfolio.positions.filter(p => p.thesis && p.thesis.length > 10).length;
+    const disciplineScore = Math.round((positionsWithThesis / state.portfolio.positions.length) * 20);
+
+    // 4. Risk Management (Max 20 pts)
+    // Wheel exposure vs threshold
+    const wheelExposure = state.portfolio.positions
+        .filter(p => p.ticker.includes('PUT') || p.ticker.includes('CALL'))
+        .reduce((acc, p) => acc + (p.qty * p.avgPrice), 0);
+    const wheelPct = (wheelExposure / state.portfolio.value) * 100;
+    const riskScore = wheelPct > state.alertsConfig.wheelMaxExposure ? Math.max(0, 20 - (wheelPct - state.alertsConfig.wheelMaxExposure) * 2) : 20;
+
+    // 5. Progression towards goals (Max 20 pts)
+    let goalProgressSum = 0;
+    state.goals.forEach(g => {
+        goalProgressSum += Math.min(100, (g.current / g.target) * 100);
+    });
+    const goalScore = Math.round((goalProgressSum / (state.goals.length || 1)) / 5);
+
+    const totalScore = Math.round(divScore + allocScore + disciplineScore + riskScore + goalScore);
     
     return {
-      ...asset,
-      currentVal,
-      targetVal,
-      gap: gap > 0 ? gap : 0 // Only positive gaps (buying needed)
-    };
-  });
-
-  const totalPositiveGaps = rebalanceData.reduce((sum, item) => sum + item.gap, 0);
-  
-  // Distribute amountToInvest proportionally to positive gaps
-  let distributedSum = 0;
-  const results = rebalanceData.map(item => {
-    let allocatedAmount = 0;
-    if (totalPositiveGaps > 0 && item.gap > 0) {
-      allocatedAmount = (item.gap / totalPositiveGaps) * amountToInvest;
-    }
-    distributedSum += allocatedAmount;
-    
-    const market = MarketDataService.getMarketData(item.ticker);
-    const newQty = item.qty + (allocatedAmount / market.currentPrice);
-    const newCurrentVal = newQty * market.currentPrice;
-    const newPercent = (newCurrentVal / totalTargetValue) * 100;
-
-    return {
-      ticker: item.ticker,
-      currentPercent: (item.currentVal / metrics.totalValue) * 100,
-      allocatedAmount,
-      newPercent,
-      targetPercent: item.targetPercent
-    };
-  });
-
-  return results;
-}
-
-// --- 4. UI RENDERING & ROUTING ---
-
-function initNavigation() {
-  const navButtons = document.querySelectorAll('#main-nav button');
-  navButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      navButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      const target = btn.getAttribute('data-target');
-      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-      document.getElementById(`view-${target}`).classList.remove('hidden');
-    });
-  });
-}
-
-function updateUI() {
-  const metrics = getPortfolioMetrics();
-
-  // Header & Dashboard Cards
-  document.getElementById('header-portfolio-value').innerText = `${metrics.totalValue.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  document.getElementById('dash-total-val').innerText = `${metrics.totalValue.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  
-  const changeEl = document.getElementById('dash-total-change');
-  changeEl.innerText = `${metrics.dailyChangeSum >= 0 ? '+' : ''}${metrics.dailyChangeSum.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € (${metrics.dailyChangePct.toFixed(2)}%)`;
-  changeEl.className = `text-xs mt-1 ${metrics.dailyChangeSum >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-  const pnlEl = document.getElementById('dash-pnl-val');
-  pnlEl.innerText = `${metrics.totalPnL >= 0 ? '+' : ''}${metrics.totalPnL.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  const pnlPctEl = document.getElementById('dash-pnl-pct');
-  pnlPctEl.innerText = `${metrics.totalPnLPct.toFixed(2)}% de performance latente`;
-  pnlPctEl.className = `text-xs mt-1 ${metrics.totalPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-  document.getElementById('dash-wheel-premiums').innerText = `${metrics.totalOptionPremiums.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  document.getElementById('dash-wheel-cycles').innerText = `${metrics.activeCyclesCount} cycle(s) actif(s)`;
-  document.getElementById('dash-dividends').innerText = `${metrics.totalDividends.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-
-  // Render Sub-Views
-  renderDashboardAssets();
-  renderAllocationView();
-  renderRiskAnalysis();
-  renderWheelStrategy();
-  renderJournal();
-  renderPerformance();
-  renderAcademy();
-  renderAlerts();
-  calculatePortfolioHealth();
-}
-
-// Dashboard Assets Table
-function renderDashboardAssets() {
-  const tbody = document.getElementById('dashboard-assets-tbody');
-  tbody.innerHTML = '';
-
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const value = asset.qty * market.currentPrice;
-    const cost = asset.qty * asset.pru;
-    const pnl = value - cost;
-    const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
-
-    const row = document.createElement('tr');
-    row.className = 'hover:bg-slate-900/40 transition border-b border-slate-800/50';
-    row.innerHTML = `
-      <td class="p-3 font-semibold">${asset.ticker} <span class="text-xs text-slate-400 block font-normal">${asset.name}</span></td>
-      <td class="p-3 text-xs text-slate-400">${asset.category}</td>
-      <td class="p-3 text-right">${asset.qty.toLocaleString('fr-FR')}</td>
-      <td class="p-3 text-right">${asset.pru.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €</td>
-      <td class="p-3 text-right font-medium text-blue-400">${market.currentPrice.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €</td>
-      <td class="p-3 text-right ${market.dailyChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${market.dailyChange >= 0 ? '+' : ''}${market.dailyChangePercent}%</td>
-      <td class="p-3 text-right font-bold">${value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</td>
-      <td class="p-3 text-right font-semibold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € (${pnlPct.toFixed(1)}%)</td>
-    `;
-    tbody.appendChild(row);
-  });
-}
-
-// Allocation View
-function renderAllocationView() {
-  const tbody = document.getElementById('allocation-tbody');
-  const visualList = document.getElementById('allocation-visual-list');
-  tbody.innerHTML = '';
-  visualList.innerHTML = '';
-
-  const metrics = getPortfolioMetrics();
-  let totalTarget = 0;
-
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const value = asset.qty * market.currentPrice;
-    const actualPercent = metrics.totalValue > 0 ? (value / metrics.totalValue) * 100 : 0;
-    const gap = actualPercent - asset.targetPercent;
-    totalTarget += asset.targetPercent;
-
-    // Status indicator
-    let statusBadge = '🟢';
-    if (Math.abs(gap) > 5) statusBadge = '🔴';
-    else if (Math.abs(gap) > 2) statusBadge = '🟠';
-
-    const row = document.createElement('tr');
-    row.className = 'border-b border-slate-800/50';
-    row.innerHTML = `
-      <td class="p-3 font-semibold">${asset.ticker}</td>
-      <td class="p-3 text-right">${value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</td>
-      <td class="p-3 text-right">${actualPercent.toFixed(1)}%</td>
-      <td class="p-3 text-right">
-        <input type="number" data-asset-id="${asset.id}" value="${asset.targetPercent}" class="target-input w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right text-white text-xs focus:outline-none focus:border-blue-500">
-      </td>
-      <td class="p-3 text-right font-semibold ${gap >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%</td>
-      <td class="p-3 text-center text-lg">${statusBadge}</td>
-    `;
-    tbody.appendChild(row);
-
-    // Visual progress bar
-    const visualItem = document.createElement('div');
-    visualItem.className = 'space-y-1';
-    visualItem.innerHTML = `
-      <div class="flex justify-between text-xs">
-        <span class="font-semibold">${asset.ticker}</span>
-        <span class="text-slate-400">Actuel: ${actualPercent.toFixed(1)}% / Cible: ${asset.targetPercent}%</span>
-      </div>
-      <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
-        <div class="bg-blue-500 h-full" style="width: ${Math.min(actualPercent, 100)}%"></div>
-        <div class="bg-slate-700 h-full" style="width: ${Math.max(0, asset.targetPercent - actualPercent)}%"></div>
-      </div>
-    `;
-    visualList.appendChild(visualItem);
-  });
-
-  const totalBadge = document.getElementById('allocation-total-badge');
-  totalBadge.innerText = `Total Cible : ${totalTarget}%`;
-  if (totalTarget !== 100) {
-    totalBadge.className = 'text-xs font-bold px-2.5 py-1 rounded bg-rose-950 text-rose-400 border border-rose-800';
-  } else {
-    totalBadge.className = 'text-xs font-bold px-2.5 py-1 rounded bg-emerald-950 text-emerald-400 border border-emerald-800';
-  }
-
-  // Add event listeners to inputs
-  document.querySelectorAll('.target-input').forEach(input => {
-    input.addEventListener('change', (e) => {
-      const assetId = e.target.getAttribute('data-asset-id');
-      const newVal = parseFloat(e.target.value) || 0;
-      const asset = state.assets.find(a => a.id === assetId);
-      if (asset) {
-        asset.targetPercent = newVal;
-      }
-    });
-  });
-}
-
-// Risk Analysis View
-function renderRiskAnalysis() {
-  const metrics = getPortfolioMetrics();
-  const alertsBox = document.getElementById('risk-alerts-box');
-  alertsBox.innerHTML = '';
-
-  // Expositions calculations
-  const assetsExp = {};
-  const strategiesExp = { 'Long Terme': 0, 'Wheel': 0 };
-  const sectorsExp = {};
-  const geographyExp = {};
-  const currencyExp = {};
-  const classExp = {};
-
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const value = asset.qty * market.currentPrice;
-    const pct = metrics.totalValue > 0 ? (value / metrics.totalValue) * 100 : 0;
-
-    assetsExp[asset.ticker] = (assetsExp[asset.ticker] || 0) + pct;
-    sectorsExp[asset.sector] = (sectorsExp[asset.sector] || 0) + pct;
-    geographyExp[asset.geography] = (geographyExp[asset.geography] || 0) + pct;
-    currencyExp[asset.currency] = (currencyExp[asset.currency] || 0) + pct;
-    classExp[asset.category] = (classExp[asset.category] || 0) + pct;
-    strategiesExp['Long Terme'] += value;
-  });
-
-  // Add Wheel strategy exposure
-  let totalWheelValue = 0;
-  state.wheelCycles.forEach(cycle => {
-    if (cycle.status === 'Active') {
-      cycle.trades.forEach(trade => {
-        if (trade.status === 'OPEN') {
-          totalWheelValue += trade.strike * 100; // Capital locked
+        total: totalScore,
+        breakdown: {
+            diversification: Math.round(divScore),
+            allocation: Math.round(allocScore),
+            discipline: Math.round(disciplineScore),
+            risk: Math.round(riskScore),
+            goals: Math.round(goalScore)
         }
-      });
-    }
-  });
-  const wheelPct = metrics.totalValue > 0 ? (totalWheelValue / metrics.totalValue) * 100 : 0;
-  strategiesExp['Wheel'] = wheelPct;
-
-  // Render Breakdowns helper
-  const renderBreakdown = (containerId, data) => {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    Object.entries(data).sort((a, b) => b[1] - a[1]).forEach(([key, val]) => {
-      const item = document.createElement('div');
-      item.className = 'space-y-1';
-      item.innerHTML = `
-        <div class="flex justify-between text-xs">
-          <span class="text-slate-300">${key}</span>
-          <span class="font-semibold">${val.toFixed(1)}%</span>
-        </div>
-        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-          <div class="bg-blue-500 h-full" style="width: ${val}%"></div>
-        </div>
-      `;
-      container.appendChild(item);
-    });
-  };
-
-  renderBreakdown('risk-breakdown-assets', assetsExp);
-  renderBreakdown('risk-breakdown-strategies', strategiesExp);
-  renderBreakdown('risk-breakdown-sectors', sectorsExp);
-  renderBreakdown('risk-breakdown-geography', geographyExp);
-  renderBreakdown('risk-breakdown-currencies', currencyExp);
-  renderBreakdown('risk-breakdown-classes', classExp);
-
-  // Generate Alerts based on thresholds
-  const alerts = [];
-  Object.entries(assetsExp).forEach(([ticker, pct]) => {
-    if (pct > state.riskSettings.maxAssetPercent) {
-      alerts.push({
-        type: 'danger',
-        message: `L'actif <strong>${ticker}</strong> représente <strong>${pct.toFixed(1)}%</strong> de votre portefeuille (seuil max: ${state.riskSettings.maxAssetPercent}%).`
-      });
-    }
-  });
-
-  Object.entries(sectorsExp).forEach(([sector, pct]) => {
-    if (pct > state.riskSettings.maxSectorPercent) {
-      alerts.push({
-        type: 'warning',
-        message: `Le secteur <strong>${sector}</strong> représente <strong>${pct.toFixed(1)}%</strong> de votre portefeuille (seuil max: ${state.riskSettings.maxSectorPercent}%).`
-      });
-    }
-  });
-
-  if (wheelPct > state.riskSettings.maxWheelPercent) {
-    alerts.push({
-      type: 'warning',
-      message: `La stratégie <strong>Wheel</strong> représente <strong>${wheelPct.toFixed(1)}%</strong> de votre patrimoine (seuil max: ${state.riskSettings.maxWheelPercent}%).`
-    });
-  }
-
-  if (alerts.length > 0) {
-    alerts.forEach(alert => {
-      const div = document.createElement('div');
-      div.className = `p-3 rounded-lg border text-xs flex items-start gap-2 ${alert.type === 'danger' ? 'bg-red-950/40 border-red-800 text-red-300' : 'bg-amber-950/40 border-amber-800 text-amber-300'}`;
-      div.innerHTML = `
-        <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
-        <div>${alert.message}</div>
-      `;
-      alertsBox.appendChild(div);
-    });
-    lucide.createIcons();
-  } else {
-    alertsBox.innerHTML = '<div class="text-xs text-emerald-400 bg-emerald-950/20 border border-emerald-900 p-3 rounded-lg">🟢 Aucun dépassement de seuil détecté. Votre gestion du risque est optimale.</div>';
-  }
+    };
 }
 
-// Wheel Strategy View
-function renderWheelStrategy() {
-  const container = document.getElementById('wheel-cycles-container');
-  container.innerHTML = '';
-
-  let totalPremiums = 0;
-  let totalRealized = 0;
-  let totalCycles = state.wheelCycles.length;
-  let assignedCycles = 0;
-
-  state.wheelCycles.forEach(cycle => {
-    totalPremiums += cycle.premiumCollected;
-    totalRealized += cycle.realizedPnL;
-    if (cycle.trades.some(t => t.status === 'ASSIGNED')) {
-      assignedCycles++;
-    }
-
-    const cycleCard = document.createElement('div');
-    cycleCard.className = 'bg-slate-900/50 border border-slate-800 rounded-xl p-4 space-y-4';
+// Render Dashboard
+function renderDashboard() {
+    document.getElementById('dash-networth').innerText = `${state.portfolio.value.toLocaleString('fr-FR')} €`;
     
-    // Timeline HTML generation
-    let timelineHTML = '';
-    cycle.trades.forEach(trade => {
-      let statusColor = 'bg-blue-500';
-      if (trade.status === 'ASSIGNED') statusColor = 'bg-amber-500';
-      if (trade.status === 'EXPIRED') statusColor = 'bg-emerald-500';
-      
-      timelineHTML += `
-        <div class="timeline-container">
-          <span class="timeline-dot ${statusColor}"></span>
-          <div class="text-xs">
-            <p class="font-semibold text-slate-200">${trade.contractType} ${trade.type} @ ${trade.strike}$ (Exp: ${trade.expiration})</p>
-            <p class="text-slate-400">Premium: +${trade.premium * 100}$ | Statut: <span class="font-medium">${trade.status}</span></p>
-          </div>
-        </div>
-      `;
+    const health = calculateHealthScore();
+    document.getElementById('dash-healthscore').innerText = health.total;
+    
+    // Render positions
+    const tbody = document.getElementById('positions-table-body');
+    tbody.innerHTML = '';
+    state.portfolio.positions.forEach(pos => {
+        const val = Math.round(pos.qty * pos.avgPrice * (1 + (pos.perf / 100)));
+        const perfClass = pos.perf >= 0 ? 'text-emerald-400' : 'text-red-400';
+        const perfSign = pos.perf >= 0 ? '+' : '';
+        
+        tbody.innerHTML += `
+            <tr class="hover:bg-slate-800/20 transition-all">
+                <td class="py-3 px-2 font-mono font-bold text-white">${pos.ticker}</td>
+                <td class="py-3 px-2 text-slate-300">${pos.name}</td>
+                <td class="py-3 px-2 text-right font-mono">${pos.qty}</td>
+                <td class="py-3 px-2 text-right font-mono">${pos.avgPrice.toLocaleString('fr-FR')} €</td>
+                <td class="py-3 px-2 text-right font-mono font-bold text-white">${val.toLocaleString('fr-FR')} €</td>
+                <td class="py-3 px-2 text-right font-mono ${perfClass}">${perfSign}${pos.perf}%</td>
+                <td class="py-3 px-2 text-xs text-slate-400">${pos.sector}</td>
+            </tr>
+        `;
     });
 
-    cycleCard.innerHTML = `
-      <div class="flex justify-between items-start border-b border-slate-800 pb-3">
-        <div>
-          <h4 class="text-sm font-bold text-purple-400">Cycle Wheel : ${cycle.underlyingAsset}</h4>
-          <p class="text-xs text-slate-400">Démarré le ${cycle.startDate} | Statut: <span class="text-slate-200 font-medium">${cycle.status}</span></p>
+    // Render Goals
+    const goalsList = document.getElementById('goals-list');
+    goalsList.innerHTML = '';
+    state.goals.forEach(g => {
+        const pct = Math.min(100, Math.round((g.current / g.target) * 100));
+        goalsList.innerHTML += `
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                    <span class="font-semibold text-slate-300">${g.name}</span>
+                    <span class="text-slate-400">${g.current.toLocaleString('fr-FR')} € / ${g.target.toLocaleString('fr-FR')} € (${pct}%)</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div class="bg-emerald-500 h-2 rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span>Versement : ${g.monthlyContribution} €/mois</span>
+                    <span>Échéance : ${new Date(g.date).toLocaleDateString('fr-FR')}</span>
+                </div>
+            </div>
+        `;
+    });
+
+    // Render Strategies List on Dashboard
+    const stratList = document.getElementById('dashboard-strategies-list');
+    stratList.innerHTML = '';
+    state.strategies.forEach(s => {
+        stratList.innerHTML += `
+            <div class="flex items-center justify-between p-3 bg-slate-800/20 border border-slate-800 rounded-lg">
+                <div>
+                    <h4 class="font-bold text-sm text-white">${s.name}</h4>
+                    <span class="text-xs text-slate-400">Cible : ${s.targetAlloc}% | Actuel : ${s.currentAlloc}%</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${s.compliance >= 80 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">
+                        ${s.compliance}% conforme
+                    </span>
+                </div>
+            </div>
+        `;
+    });
+
+    // Update alerts count
+    const activeAlerts = getActiveAlerts();
+    document.getElementById('dash-alerts-count').innerText = `${activeAlerts.length} élément${activeAlerts.length > 1 ? 's' : ''}`;
+}
+
+// Health Score Panel Toggle
+let healthPanelOpen = false;
+function showHealthScoreDetails() {
+    const panel = document.getElementById('health-score-panel');
+    const breakdownContainer = document.getElementById('health-score-breakdown');
+    const health = calculateHealthScore();
+    
+    breakdownContainer.innerHTML = `
+        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-semibold text-slate-300">Diversification</span>
+                <span class="font-mono font-bold text-emerald-400">${health.breakdown.diversification} / 20</span>
+            </div>
+            <p class="text-xs text-slate-400">Pénalisé si une seule position dépasse le seuil de ${state.alertsConfig.maxPositionSize}% du portefeuille total.</p>
         </div>
-        <div class="text-right">
-          <p class="text-xs text-slate-400">Primes du cycle</p>
-          <p class="text-sm font-bold text-emerald-400">+${cycle.premiumCollected} €</p>
+        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-semibold text-slate-300">Cohérence Stratégique</span>
+                <span class="font-mono font-bold text-emerald-400">${health.breakdown.allocation} / 20</span>
+            </div>
+            <p class="text-xs text-slate-400">Mesure l'écart global entre vos allocations réelles et vos cibles stratégiques.</p>
         </div>
-      </div>
-      <div class="space-y-3">
-        <p class="text-xs text-slate-300 font-medium">Timeline du Cycle :</p>
-        <div class="space-y-3 pl-2">
-          ${timelineHTML}
+        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-semibold text-slate-300">Discipline & Thèses</span>
+                <span class="font-mono font-bold text-emerald-400">${health.breakdown.discipline} / 20</span>
+            </div>
+            <p class="text-xs text-slate-400">Calcule le pourcentage de vos positions qui possèdent une thèse d'investissement rédigée.</p>
         </div>
-      </div>
-      <div class="pt-3 border-t border-slate-800/50 flex justify-between items-center text-xs text-slate-400">
-        <span>Note: ${cycle.notes}</span>
-        <button class="text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter un Trade
-        </button>
-      </div>
+        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-semibold text-slate-300">Gestion du Risque</span>
+                <span class="font-mono font-bold text-emerald-400">${health.breakdown.risk} / 20</span>
+            </div>
+            <p class="text-xs text-slate-400">Surveille l'exposition globale aux options (Wheel) par rapport à votre limite de ${state.alertsConfig.wheelMaxExposure}%.</p>
+        </div>
+        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-semibold text-slate-300">Progression Objectifs</span>
+                <span class="font-mono font-bold text-emerald-400">${health.breakdown.goals} / 20</span>
+            </div>
+            <p class="text-xs text-slate-400">Évalue l'avancement moyen vers la réalisation de vos objectifs financiers définis.</p>
+        </div>
     `;
-    container.appendChild(cycleCard);
-  });
-
-  // Update Wheel Metrics
-  document.getElementById('wheel-metric-premiums').innerText = `${totalPremiums.toLocaleString('fr-FR')} €`;
-  document.getElementById('wheel-metric-realized').innerText = `${totalRealized.toLocaleString('fr-FR')} €`;
-  document.getElementById('wheel-metric-cycles-count').innerText = `${state.wheelCycles.filter(c => c.status === 'Active').length} / ${totalCycles}`;
-  
-  const assignRate = totalCycles > 0 ? (assignedCycles / totalCycles) * 100 : 0;
-  document.getElementById('wheel-metric-assign-rate').innerText = `${assignRate.toFixed(0)}%`;
-
-  // Annualized yield calculation (indicative)
-  const annYield = totalPremiums > 0 ? 8.4 : 0; // Mocked for V2
-  document.getElementById('wheel-metric-annualized').innerText = `${annYield.toFixed(2)} %`;
-
-  lucide.createIcons();
+    
+    panel.classList.remove('hidden');
 }
 
-// Investment Journal View
-function renderJournal() {
-  const container = document.getElementById('theses-container');
-  container.innerHTML = '';
-
-  state.theses.forEach(thesis => {
-    const asset = state.assets.find(a => a.id === thesis.assetId) || { ticker: 'Inconnu' };
-    const card = document.createElement('div');
-    card.className = 'bg-darkcard border border-slate-800 rounded-xl p-5 space-y-4';
-    card.innerHTML = `
-      <div class="flex justify-between items-start border-b border-slate-800 pb-3">
-        <div>
-          <h3 class="text-base font-bold text-blue-400">Thèse : ${asset.ticker}</h3>
-          <p class="text-xs text-slate-400">Horizon: ${thesis.expectedHoldingPeriod} | Confiance: ${thesis.confidenceScore}/10</p>
-        </div>
-        <span class="text-xs font-bold px-2 py-1 rounded bg-blue-950 text-blue-400 border border-blue-800">Objectif: ${thesis.targetPrice} €</span>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <p class="font-semibold text-slate-300">Pourquoi ai-je acheté ?</p>
-          <p class="text-slate-400 mt-1">${thesis.thesis}</p>
-        </div>
-        <div>
-          <p class="font-semibold text-slate-300">Arguments clés :</p>
-          <p class="text-slate-400 mt-1">${thesis.reasons}</p>
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <p class="font-semibold text-rose-400">Risques identifiés :</p>
-            <p class="text-slate-400 mt-1">${thesis.risks}</p>
-          </div>
-          <div>
-            <p class="font-semibold text-amber-400">Critères d'invalidation :</p>
-            <p class="text-slate-400 mt-1">${thesis.invalidationCriteria}</p>
-          </div>
-        </div>
-      </div>
-    `;
-    container.appendChild(card);
-  });
+function toggleHealthPanel() {
+    document.getElementById('health-score-panel').classList.add('hidden');
 }
 
-// Performance View
-function renderPerformance() {
-  const metrics = getPortfolioMetrics();
-
-  // Market Performance
-  document.getElementById('perf-market-pnl').innerText = `${metrics.totalPnL >= 0 ? '+' : ''}${metrics.totalPnL.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-  document.getElementById('perf-market-divs').innerText = `+${metrics.totalDividends.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-  document.getElementById('perf-market-options').innerText = `+${metrics.totalOptionPremiums.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-  
-  const realTotal = metrics.totalPnL + metrics.totalDividends + metrics.totalOptionPremiums;
-  document.getElementById('perf-market-total').innerText = `${realTotal >= 0 ? '+' : ''}${realTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-
-  // Contributions
-  const totalContributions = metrics.totalCost;
-  document.getElementById('perf-contributions-total').innerText = `${totalContributions.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-  document.getElementById('perf-fees-total').innerText = `19,50 €`; // Mocked for V2
-  document.getElementById('perf-current-value').innerText = `${metrics.totalValue.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`;
-
-  // Strategy Performance Table
-  const stratTbody = document.getElementById('perf-strategy-tbody');
-  stratTbody.innerHTML = `
-    <tr class="border-b border-slate-800/30"><td class="py-2">Long Terme</td><td class="text-right">${metrics.totalValue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td><td class="text-right text-emerald-400">+${metrics.totalPnL.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td></tr>
-    <tr><td class="py-2">Wheel</td><td class="text-right">0 €</td><td class="text-right text-emerald-400">+${metrics.totalOptionPremiums.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td></tr>
-  `;
-
-  // Account Performance Table
-  const accTbody = document.getElementById('perf-account-tbody');
-  accTbody.innerHTML = '';
-  const accounts = {};
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const val = asset.qty * market.currentPrice;
-    accounts[asset.account] = (accounts[asset.account] || 0) + val;
-  });
-  Object.entries(accounts).forEach(([acc, val]) => {
-    accTbody.innerHTML += `<tr class="border-b border-slate-800/30"><td class="py-2">${acc}</td><td class="text-right">${val.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td><td class="text-right text-emerald-400">--</td></tr>`;
-  });
-
-  // Asset Performance Table
-  const assetTbody = document.getElementById('perf-asset-tbody');
-  assetTbody.innerHTML = '';
-  state.assets.slice(0, 3).forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const val = asset.qty * market.currentPrice;
-    const pnl = val - (asset.qty * asset.pru);
-    assetTbody.innerHTML += `<tr class="border-b border-slate-800/30"><td class="py-2">${asset.ticker}</td><td class="text-right">${val.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td><td class="text-right ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td></tr>`;
-  });
+// Render Strategies & Coach
+function renderStrategies() {
+    const grid = document.getElementById('strategies-coach-grid');
+    grid.innerHTML = '';
+    
+    state.strategies.forEach(s => {
+        grid.innerHTML += `
+            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="font-bold text-lg text-white">${s.name}</h3>
+                        <span class="text-xs text-slate-400">Allocation Cible : ${s.targetAlloc}% | Actuelle : ${s.currentAlloc}%</span>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${s.compliance >= 80 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">
+                        ${s.compliance}% conforme
+                    </span>
+                </div>
+                <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1 font-semibold">Règles définies :</span>
+                    <p class="text-xs text-slate-300 leading-relaxed">${s.rules}</p>
+                </div>
+                <div class="pt-2">
+                    <button onclick="runStrategyCoach('${s.id}')" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-doctor text-emerald-400"></i> Lancer l'audit Strategy Coach
+                    </button>
+                </div>
+                <div id="coach-result-${s.id}" class="hidden bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-lg space-y-2 text-xs">
+                    <!-- Dynamic Coach Output -->
+                </div>
+            </div>
+        `;
+    });
 }
 
-// Academy View
-function renderAcademy() {
-  const container = document.getElementById('academy-container');
-  container.innerHTML = '';
-
-  const lessons = [
-    { title: 'La Stratégie Wheel (Roue)', desc: 'Vendre des CSP pour acquérir des actions à rabais, puis vendre des Covered Calls pour générer du rendement récurrent.', icon: 'refresh-cw' },
-    { title: 'Rebalancement Intelligent', desc: 'Pourquoi privilégier le rebalancement par apport plutôt que par la vente ? Cela évite les frictions fiscales et les frais de courtage.', icon: 'scale' },
-    { title: 'Biais de Concentration', desc: 'Détenir plus de 15% d\'un seul actif augmente drastiquement le risque spécifique. Visez une diversification sectorielle et géographique.', icon: 'shield-alert' },
-    { title: 'L\'importance de la Thèse', desc: 'Écrire pourquoi vous achetez un actif vous protège de la panique lors des baisses de marché. Relisez votre thèse avant de prendre une décision.', icon: 'book-open' }
-  ];
-
-  lessons.forEach(lesson => {
-    const card = document.createElement('div');
-    card.className = 'bg-darkcard border border-slate-800 rounded-xl p-5 flex gap-4 items-start';
-    card.innerHTML = `
-      <div class="p-3 bg-blue-950/50 text-blue-400 rounded-lg border border-blue-900 flex-shrink-0">
-        <i data-lucide="${lesson.icon}" class="w-6 h-6"></i>
-      </div>
-      <div>
-        <h3 class="text-sm font-bold text-slate-200">${lesson.title}</h3>
-        <p class="text-xs text-slate-400 mt-2 leading-relaxed">${lesson.desc}</p>
-      </div>
-    `;
-    container.appendChild(card);
-  });
-  lucide.createIcons();
+// Strategy Coach Audit Simulation
+function runStrategyCoach(stratId) {
+    const resultDiv = document.getElementById(`coach-result-${stratId}`);
+    const strat = state.strategies.find(s => s.id === stratId);
+    
+    resultDiv.classList.remove('hidden');
+    resultDiv.innerHTML = `<div class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-spinner animate-spin"></i> Analyse en cours par le Coach...</div>`;
+    
+    setTimeout(() => {
+        let feedback = '';
+        if (stratId === 'wheel') {
+            feedback = `
+                <p class="font-bold text-emerald-400 mb-1"><i class="fa-solid fa-circle-check"></i> Éléments respectant vos règles :</p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-300 mb-3">
+                    <li>La taille de la position AAPL-PUT-220 représente 0.8% du portefeuille, bien en dessous de la limite de concentration.</li>
+                    <li>L'échéance (DTE) de 45 jours respecte parfaitement la règle des 30-45 jours.</li>
+                </ul>
+                <p class="font-bold text-amber-400 mb-1"><i class="fa-solid fa-circle-exclamation"></i> Éléments à surveiller / contredisant vos règles :</p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-300 mb-3">
+                    <li>Le rendement actuel de la stratégie Wheel est de 15%, mais l'exposition globale aux options approche de votre seuil d'alerte.</li>
+                </ul>
+                <p class="text-slate-400 leading-relaxed"><strong>Scénarios possibles :</strong> Si Apple baisse sous 220, vous serez assigné. Assurez-vous de disposer des liquidités nécessaires (44 000 $) pour honorer l'achat des 200 actions, ou envisagez de rouler (roll) l'option à l'approche de l'échéance.</p>
+            `;
+        } else {
+            feedback = `
+                <p class="font-bold text-emerald-400 mb-1"><i class="fa-solid fa-circle-check"></i> Éléments respectant vos règles :</p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-300 mb-3">
+                    <li>L'allocation actuelle (${strat.currentAlloc}%) est très proche de la cible (${strat.targetAlloc}%).</li>
+                    <li>Les actifs sélectionnés (VUAA, ASML) possèdent des barrières à l'entrée exceptionnelles (moat).</li>
+                </ul>
+                <p class="font-bold text-amber-400 mb-1"><i class="fa-solid fa-circle-exclamation"></i> Éléments à surveiller :</p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-300 mb-3">
+                    <li>La position NVDA représente une part importante de la performance récente. Attention à la concentration sectorielle technologique.</li>
+                </ul>
+                <p class="text-slate-400 leading-relaxed"><strong>Scénarios possibles :</strong> Envisagez de sécuriser une partie des gains sur NVDA pour réinvestir dans des actifs sous-pondérés si l'écart d'allocation dépasse votre seuil de tolérance.</p>
+            `;
+        }
+        resultDiv.innerHTML = feedback;
+    }, 1000);
 }
 
-// Portfolio Health Calculations
-function calculatePortfolioHealth() {
-  const metrics = getPortfolioMetrics();
-  
-  // 1. Diversification Score (based on number of assets)
-  const assetCount = state.assets.length;
-  const divScore = Math.min(10, Math.max(2, assetCount * 2));
+// Render Stock Picking
+function renderStockPicking() {
+    const grid = document.getElementById('stock-picking-grid');
+    grid.innerHTML = '';
+    
+    state.portfolio.positions.forEach(pos => {
+        if (pos.sector === 'Options') return; // Skip options for stock picking thesis
+        
+        const confidence = pos.ticker === 'NVDA' ? 85 : pos.ticker === 'ASML' ? 90 : 72;
+        
+        grid.innerHTML += `
+            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="font-bold text-lg text-white">${pos.name} (${pos.ticker})</h3>
+                        <span class="text-xs text-slate-400">Secteur : ${pos.sector} | Pays : ${pos.country}</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 block">Confidence Score</span>
+                        <span class="text-lg font-bold text-emerald-400">${confidence}/100</span>
+                    </div>
+                </div>
+                <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1 font-semibold">Thèse initiale :</span>
+                    <p class="text-xs text-slate-300 leading-relaxed">${pos.thesis || 'Aucune thèse rédigée pour le moment.'}</p>
+                </div>
+                <div class="pt-2">
+                    <button onclick="runThesisReview('${pos.ticker}')" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass-chart text-emerald-400"></i> Investment Thesis Review
+                    </button>
+                </div>
+                <div id="thesis-result-${pos.ticker}" class="hidden bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-lg space-y-2 text-xs">
+                    <!-- Dynamic Thesis Review Output -->
+                </div>
+            </div>
+        `;
+    });
 
-  // 2. Concentration Score (based on max asset exposure)
-  let maxExp = 0;
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const val = asset.qty * market.currentPrice;
-    const pct = metrics.totalValue > 0 ? (val / metrics.totalValue) * 100 : 0;
-    if (pct > maxExp) maxExp = pct;
-  });
-  const concScore = Math.max(1, Math.min(10, Math.round(10 - (maxExp / 10))));
-
-  // 3. Allocation Respect Score
-  let totalGap = 0;
-  state.assets.forEach(asset => {
-    const market = MarketDataService.getMarketData(asset.ticker);
-    const val = asset.qty * market.currentPrice;
-    const pct = metrics.totalValue > 0 ? (val / metrics.totalValue) * 100 : 0;
-    totalGap += Math.abs(pct - asset.targetPercent);
-  });
-  const allocScore = Math.max(1, Math.min(10, Math.round(10 - (totalGap / 5))));
-
-  // 4. Discipline Score (based on documented theses)
-  const thesisCount = state.theses.length;
-  const discScore = Math.min(10, Math.max(1, Math.round((thesisCount / assetCount) * 10)));
-
-  // Update DOM
-  document.getElementById('score-diversification').innerText = `${divScore}/10`;
-  document.getElementById('bar-diversification').style.width = `${divScore * 10}%`;
-
-  document.getElementById('score-concentration').innerText = `${concScore}/10`;
-  document.getElementById('bar-concentration').style.width = `${concScore * 10}%`;
-
-  document.getElementById('score-allocation').innerText = `${allocScore}/10`;
-  document.getElementById('bar-allocation').style.width = `${allocScore * 10}%`;
-
-  document.getElementById('score-discipline').innerText = `${discScore}/10`;
-  document.getElementById('bar-discipline').style.width = `${discScore * 10}%`;
+    // Update thesis select options in modal
+    const select = document.getElementById('thesis-ticker-select');
+    select.innerHTML = '';
+    state.portfolio.positions.forEach(pos => {
+        if (pos.sector !== 'Options') {
+            select.innerHTML += `<option value="${pos.ticker}">${pos.ticker} - ${pos.name}</option>`;
+        }
+    });
 }
 
-// Global Dashboard Alerts Panel
-function renderAlerts() {
-  const container = document.getElementById('global-alerts-container');
-  container.innerHTML = '';
-  
-  const metrics = getPortfolioMetrics();
-  const alerts = [];
+// Thesis Review Simulation
+function runThesisReview(ticker) {
+    const resultDiv = document.getElementById(`thesis-result-${ticker}`);
+    resultDiv.classList.remove('hidden');
+    resultDiv.innerHTML = `<div class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-spinner animate-spin"></i> Analyse de la thèse en cours...</div>`;
+    
+    setTimeout(() => {
+        let review = '';
+        if (ticker === 'NVDA') {
+            review = `
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> Thèse Confirmée</span>
+                        <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">Forte visibilité</span>
+                    </div>
+                    <p class="text-slate-300">La demande pour les puces Blackwell dépasse largement l'offre. Les résultats financiers confirment l'hyper-croissance.</p>
+                    <div class="border-t border-slate-800 pt-2 mt-2">
+                        <span class="font-bold text-amber-400 block mb-1"><i class="fa-solid fa-circle-exclamation"></i> Risques & Infos manquantes :</span>
+                        <p class="text-slate-400">Valorisation élevée (Forward P/E > 40). Manque de visibilité sur la durabilité des dépenses d'infrastructure des hyperscalers à un horizon de 3 ans.</p>
+                    </div>
+                </div>
+            `;
+        } else if (ticker === 'ASML') {
+            review = `
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> Thèse Confirmée</span>
+                        <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">Monopole intact</span>
+                    </div>
+                    <p class="text-slate-300">ASML reste le seul fournisseur mondial de machines de lithographie EUV indispensables pour les puces de pointe.</p>
+                    <div class="border-t border-slate-800 pt-2 mt-2">
+                        <span class="font-bold text-amber-400 block mb-1"><i class="fa-solid fa-circle-exclamation"></i> Risques & Infos manquantes :</span>
+                        <p class="text-slate-400">Restrictions d'exportation vers la Chine plus strictes que prévu, impactant potentiellement 10-15% du carnet de commandes futur.</p>
+                    </div>
+                </div>
+            `;
+        } else {
+            review = `
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-amber-400"><i class="fa-solid fa-circle-exclamation"></i> Thèse Affaiblie</span>
+                        <span class="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full">Sensibilité taux</span>
+                    </div>
+                    <p class="text-slate-300">La hausse prolongée des taux d'intérêt pèse sur le coût de refinancement de la dette immobilière.</p>
+                    <div class="border-t border-slate-800 pt-2 mt-2">
+                        <span class="font-bold text-emerald-400 block mb-1"><i class="fa-solid fa-circle-check"></i> Points positifs résiduels :</span>
+                        <p class="text-slate-400">Le taux d'occupation des actifs reste supérieur à 98%, garantissant la pérennité du dividende mensuel à court terme.</p>
+                    </div>
+                </div>
+            `;
+        }
+        resultDiv.innerHTML = review;
+    }, 1000);
+}
 
-  // Check World ETF target
-  const worldAsset = state.assets.find(a => a.ticker === 'CW8');
-  if (worldAsset) {
-    const market = MarketDataService.getMarketData('CW8');
-    const val = worldAsset.qty * market.currentPrice;
-    const pct = (val / metrics.totalValue) * 100;
-    if (worldAsset.targetPercent - pct > 5) {
-      alerts.push(`Votre allocation World (CW8) est ${Math.abs(worldAsset.targetPercent - pct).toFixed(1)}% sous la cible.`);
+// Render Journal & Alerts
+function renderJournalAndAlerts() {
+    // Render Journal Entries
+    const journalList = document.getElementById('journal-entries-list');
+    journalList.innerHTML = '';
+    state.journal.forEach(j => {
+        journalList.innerHTML += `
+            <div class="bg-slate-900/50 border border-slate-800 rounded-lg p-4 space-y-3 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-white text-sm">${j.asset} - ${j.type}</span>
+                    <span class="text-slate-500">${new Date(j.date).toLocaleDateString('fr-FR')}</span>
+                </div>
+                <p class="text-slate-300 leading-relaxed"><strong>Pourquoi :</strong> ${j.why}</p>
+                <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-800/50 pt-2">
+                    <div><strong>Hypothèse :</strong> ${j.hypothesis}</div>
+                    <div><strong>Risque :</strong> ${j.risk}</div>
+                    <div><strong>Horizon :</strong> ${j.horizon}</div>
+                    <div><strong>Invalidation :</strong> ${j.invalidation}</div>
+                </div>
+            </div>
+        `;
+    });
+
+    // Render Transactions
+    const txBody = document.getElementById('transactions-table-body');
+    txBody.innerHTML = '';
+    state.history.forEach(tx => {
+        txBody.innerHTML += `
+            <tr class="hover:bg-slate-800/20 transition-all">
+                <td class="py-2 px-2 text-slate-400 font-mono">${new Date(tx.date).toLocaleDateString('fr-FR')}</td>
+                <td class="py-2 px-2 text-slate-300">${tx.type}</td>
+                <td class="py-2 px-2 font-mono font-bold text-white">${tx.asset}</td>
+                <td class="py-2 px-2 text-right font-mono">${tx.qty}</td>
+                <td class="py-2 px-2 text-right font-mono">${tx.price.toLocaleString('fr-FR')} €</td>
+                <td class="py-2 px-2 text-right font-mono font-bold text-white">${tx.total.toLocaleString('fr-FR')} €</td>
+            </tr>
+        `;
+    });
+
+    // Render Active Alerts
+    const alertsList = document.getElementById('active-alerts-list');
+    alertsList.innerHTML = '';
+    const activeAlerts = getActiveAlerts();
+    
+    if (activeAlerts.length === 0) {
+        alertsList.innerHTML = `<div class="text-xs text-emerald-400 bg-emerald-500/5 border border-emerald-500/10 p-3 rounded-lg">Aucune alerte active. Votre portefeuille respecte tous les seuils configurés.</div>`;
+    } else {
+        activeAlerts.forEach(alert => {
+            alertsList.innerHTML += `
+                <div class="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-start gap-2.5 text-xs text-amber-300">
+                    <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+                    <div>
+                        <span class="font-bold block">${alert.title}</span>
+                        <p class="text-[11px] text-slate-400 mt-0.5">${alert.desc}</p>
+                    </div>
+                </div>
+            `;
+        });
     }
-  }
-
-  // Check NVDA concentration
-  const nvdaAsset = state.assets.find(a => a.ticker === 'NVDA');
-  if (nvdaAsset) {
-    const market = MarketDataService.getMarketData('NVDA');
-    const val = nvdaAsset.qty * market.currentPrice;
-    const pct = (val / metrics.totalValue) * 100;
-    if (pct > 15) {
-      alerts.push(`NVDA représente plus de 15% du portefeuille (${pct.toFixed(1)}%).`);
-    }
-  }
-
-  // Dividends alert
-  if (metrics.totalDividends > 0) {
-    alerts.push(`Vous avez reçu ${metrics.totalDividends.toLocaleString('fr-FR')} € de dividendes cette année.`);
-  }
-
-  if (alerts.length > 0) {
-    container.classList.remove('hidden');
-    alerts.forEach(alert => {
-      const div = document.createElement('div');
-      div.className = 'bg-blue-950/40 border border-blue-800 text-blue-300 p-3 rounded-lg text-xs flex items-center gap-2';
-      div.innerHTML = `<i data-lucide="bell" class="w-4 h-4 flex-shrink-0"></i> <span>${alert}</span>`;
-      container.appendChild(div);
-    });
-    lucide.createIcons();
-  } else {
-    container.classList.add('hidden');
-  }
 }
 
-// --- 5. INTERACTIVE WIZARDS & MODALS ---
-
-// CSV Importer Wizard
-let csvParsedData = [];
-let csvHeaders = [];
-
-function initCSVImporter() {
-  const btnNext1 = document.getElementById('btn-import-next-1');
-  const btnNext2 = document.getElementById('btn-import-next-2');
-  const btnConfirm = document.getElementById('btn-import-confirm');
-  
-  btnNext1.addEventListener('click', () => {
-    const csvText = document.getElementById('import-csv-textarea').value.trim();
-    if (!csvText) return alert('Veuillez coller des données CSV.');
-
-    const lines = csvText.split('\n').map(line => line.split(',').map(cell => cell.trim()));
-    if (lines.length < 2) return alert('Format CSV invalide.');
-
-    csvHeaders = lines[0];
-    csvParsedData = lines.slice(1);
-
-    // Render Mapping Step
-    const mappingContainer = document.getElementById('import-mapping-container');
-    mappingContainer.innerHTML = '';
-
-    const fields = ['Date', 'Ticker', 'Type', 'Quantité', 'Prix', 'Frais'];
-    fields.forEach(field => {
-      const div = document.createElement('div');
-      div.className = 'flex justify-between items-center gap-4 text-xs';
-      div.innerHTML = `
-        <span class="font-medium text-slate-300">${field}</span>
-        <select data-field="${field}" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white focus:outline-none focus:border-blue-500">
-          ${csvHeaders.map((h, idx) => `<option value="${idx}" ${h.toLowerCase().includes(field.toLowerCase().substring(0,3)) ? 'selected' : ''}>${h}</option>`).join('')}
-        </select>
-      `;
-      mappingContainer.appendChild(div);
+// Get Active Alerts Helper
+function getActiveAlerts() {
+    const alerts = [];
+    
+    // 1. Position size alert
+    state.portfolio.positions.forEach(pos => {
+        const pct = ((pos.qty * pos.avgPrice * (1 + pos.perf/100)) / state.portfolio.value) * 100;
+        if (pct > state.alertsConfig.maxPositionSize) {
+            alerts.push({
+                title: `Concentration élevée sur ${pos.ticker}`,
+                desc: `La position représente ${pct.toFixed(1)}% du portefeuille, dépassant votre seuil de ${state.alertsConfig.maxPositionSize}%.` 
+            });
+        }
     });
 
-    document.getElementById('import-content-1').classList.add('hidden');
-    document.getElementById('import-content-2').classList.remove('hidden');
-    document.getElementById('import-step-2').classList.add('text-blue-400');
-  });
-
-  btnNext2.addEventListener('click', () => {
-    // Generate Preview
-    const mappings = {};
-    document.querySelectorAll('#import-mapping-container select').forEach(select => {
-      mappings[select.getAttribute('data-field')] = parseInt(select.value);
+    // 2. Allocation drift alert
+    state.strategies.forEach(s => {
+        if (Math.abs(s.targetAlloc - s.currentAlloc) > state.alertsConfig.maxAllocationDrift) {
+            alerts.push({
+                title: `Dérive d'allocation sur ${s.name}`,
+                desc: `L'écart entre l'allocation cible (${s.targetAlloc}%) et réelle (${s.currentAlloc}%) dépasse votre seuil de ${state.alertsConfig.maxAllocationDrift}%.` 
+            });
+        }
     });
 
-    const previewTbody = document.getElementById('import-preview-tbody');
-    previewTbody.innerHTML = '';
-
-    csvParsedData.forEach(row => {
-      if (row.length < csvHeaders.length) return;
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="p-2">${row[mappings['Date']]}</td>
-        <td class="p-2 font-bold">${row[mappings['Ticker']]}</td>
-        <td class="p-2">${row[mappings['Type']]}</td>
-        <td class="p-2 text-right">${row[mappings['Quantité']]}</td>
-        <td class="p-2 text-right">${row[mappings['Prix']]} €</td>
-        <td class="p-2 text-right">${row[mappings['Frais']]} €</td>
-      `;
-      previewTbody.appendChild(tr);
+    // 3. Missing investment thesis alert
+    state.portfolio.positions.forEach(pos => {
+        if (pos.sector !== 'Options' && (!pos.thesis || pos.thesis.length < 10)) {
+            alerts.push({
+                title: `Thèse manquante pour ${pos.ticker}`,
+                desc: `Aucune thèse d'investissement n'est documentée pour cette position importante.` 
+            });
+        }
     });
 
-    document.getElementById('import-content-2').classList.add('hidden');
-    document.getElementById('import-content-3').classList.remove('hidden');
-    document.getElementById('import-step-3').classList.add('text-blue-400');
-  });
+    return alerts;
+}
 
-  btnConfirm.addEventListener('click', () => {
-    // Perform actual import into state
-    const mappings = {};
-    document.querySelectorAll('#import-mapping-container select').forEach(select => {
-      mappings[select.getAttribute('data-field')] = parseInt(select.value);
+// Save Alert Thresholds
+function saveAlertThresholds() {
+    state.alertsConfig.maxPositionSize = parseFloat(document.getElementById('threshold-max-pos').value) || 15;
+    state.alertsConfig.maxAllocationDrift = parseFloat(document.getElementById('threshold-drift').value) || 5;
+    state.alertsConfig.wheelMaxExposure = parseFloat(document.getElementById('threshold-wheel').value) || 25;
+    saveState();
+    alert('Seuils d\'alerte enregistrés avec succès !');
+}
+
+// AI Settings & Provider Management
+function toggleApiKeyInput() {
+    const provider = document.getElementById('ai-provider-select').value;
+    const container = document.getElementById('api-key-container');
+    if (provider === 'demo') {
+        container.classList.add('hidden');
+    } else {
+        container.classList.remove('hidden');
+    }
+}
+
+function saveAiSettings() {
+    state.aiSettings.provider = document.getElementById('ai-provider-select').value;
+    state.aiSettings.apiKey = document.getElementById('ai-api-key').value;
+    saveState();
+    alert('Configuration de l\'IA enregistrée !');
+}
+
+function updateAiBadge() {
+    const badge = document.getElementById('ai-mode-badge');
+    if (state.aiSettings.provider === 'demo') {
+        badge.innerText = 'Demo';
+        badge.className = 'text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-medium';
+    } else {
+        badge.innerText = state.aiSettings.provider.toUpperCase();
+        badge.className = 'text-xs bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full font-medium';
+    }
+}
+
+// Chat & AI Logic
+function clearChat() {
+    const chatMessages = document.getElementById('chat-messages');
+    chatMessages.innerHTML = `
+        <div class="flex gap-3 max-w-[85%]">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="bg-slate-800 p-3 rounded-xl rounded-tl-none space-y-2">
+                <p>Historique effacé. Comment puis-je vous aider aujourd'hui ?</p>
+            </div>
+        </div>
+    `;
+}
+
+function appendUserMessage(text) {
+    const chatMessages = document.getElementById('chat-messages');
+    chatMessages.innerHTML += `
+        <div class="flex gap-3 max-w-[85%] ml-auto justify-end">
+            <div class="bg-emerald-500 text-slate-950 p-3 rounded-xl rounded-tr-none">
+                <p>${text}</p>
+            </div>
+        </div>
+    `;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function appendAiMessage(htmlContent) {
+    const chatMessages = document.getElementById('chat-messages');
+    chatMessages.innerHTML += `
+        <div class="flex gap-3 max-w-[85%]">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="bg-slate-800 p-3 rounded-xl rounded-tl-none space-y-2 text-slate-100">
+                ${htmlContent}
+            </div>
+        </div>
+    `;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function handleChatSubmit(event) {
+    event.preventDefault();
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    appendUserMessage(text);
+    input.value = '';
+    
+    processAiQuery(text);
+}
+
+function sendSuggestedPrompt(promptText) {
+    switchView('copilot');
+    appendUserMessage(promptText);
+    processAiQuery(promptText);
+}
+
+// Simulated AI Service (Demo Mode) & API Abstraction
+function processAiQuery(query) {
+    appendAiMessage(`<div class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-spinner animate-spin"></i> Copilot réfléchit...</div>`);
+    
+    // Remove the temporary loading message on response
+    const removeLoading = () => {
+        const messages = document.getElementById('chat-messages');
+        if (messages.lastElementChild) {
+            messages.removeChild(messages.lastElementChild);
+        }
+    };
+
+    setTimeout(() => {
+        removeLoading();
+        
+        let responseHtml = '';
+        const q = query.toLowerCase();
+
+        if (q.includes('analyse mon portefeuille') || q.includes('analyse de mon portefeuille')) {
+            responseHtml = generatePortfolioAnalysisResponse();
+        } else if (q.includes('1 000') || q.includes('rebalancer') || q.includes('investir')) {
+            responseHtml = generateRebalanceResponse(1000);
+        } else if (q.includes('risques') || q.includes('risque')) {
+            responseHtml = generateRisksResponse();
+        } else if (q.includes('baisse de 30') || q.includes('s&p 500')) {
+            responseHtml = generateWhatIfResponse('S&P 500 -30%');
+        } else if (q.includes('nvda') && q.includes('50')) {
+            responseHtml = generateWhatIfResponse('NVDA -50%');
+        } else if (q.includes('300 €') || q.includes('15 ans')) {
+            responseHtml = generateWhatIfResponse('Savings 300/mo');
+        } else {
+            responseHtml = `
+                <p><strong>Analyse de votre demande :</strong> "${query}"</p>
+                <p class="text-slate-300">En tant qu'Investment Copilot, j'analyse vos données locales pour vous guider. Pour une réponse précise, essayez l'un des outils d'analyse automatique ou de rebalancement dans le panneau latéral droit.</p>
+                <p class="text-xs text-slate-400"><em>Note : En mode Démo, je réponds de manière optimale aux questions sur l'analyse globale, le rebalancement de 1 000 €, et les simulations de krach.</em></p>
+            `;
+        }
+        
+        appendAiMessage(responseHtml);
+    }, 1500);
+}
+
+// AI Response Generators (Structured Output)
+function generatePortfolioAnalysisResponse() {
+    const health = calculateHealthScore();
+    return `
+        <h4 class="font-bold text-emerald-400 text-base mb-2"><i class="fa-solid fa-chart-pie"></i> Rapport d'Analyse Automatique</h4>
+        
+        <div class="space-y-3 text-xs">
+            <div>
+                <span class="font-bold text-white block">1. Résumé du Portefeuille</span>
+                <p class="text-slate-300">Votre portefeuille présente une excellente dynamique de croissance avec un patrimoine de <strong>${state.portfolio.value.toLocaleString('fr-FR')} €</strong> et un score de santé global de <strong>${health.total}/100</strong>. La performance historique est solide (+8.7%).</p>
+            </div>
+            
+            <div>
+                <span class="font-bold text-emerald-400 block">2. Points Positifs (Top 3)</span>
+                <ul class="list-disc pl-4 text-slate-300 space-y-1">
+                    <li>Excellente sélection d'actifs de fond de portefeuille (VUAA, ASML) avec de forts moats économiques.</li>
+                    <li>Génération de revenus passifs via Realty Income (O) et primes d'options (Wheel) bien structurée.</li>
+                    <li>Bonne discipline globale avec des thèses d'investissement rédigées pour la majorité des lignes.</li>
+                </ul>
+            </div>
+            
+            <div>
+                <span class="font-bold text-amber-400 block">3. Risques Majeurs (Top 2)</span>
+                <ul class="list-disc pl-4 text-slate-300 space-y-1">
+                    <li>Concentration sectorielle élevée sur la technologie (NVIDIA représente une part importante de l'allocation).</li>
+                    <li>Exposition aux options (Wheel) qui nécessite une surveillance rigoureuse des liquidités en cas d'assignation.</li>
+                </ul>
+            </div>
+            
+            <div>
+                <span class="font-bold text-red-400 block">4. Incohérences Détectées</span>
+                <p class="text-slate-300">La stratégie "Dividend Income" est sur-pondérée à 24% (cible 20%) tandis que la stratégie "Wheel" est légèrement sous-pondérée. De plus, la position NVDA dépasse individuellement le seuil recommandé de 15% de concentration.</p>
+            </div>
+            
+            <div class="bg-slate-900/50 p-2.5 rounded border border-slate-700/50 text-[11px] text-slate-400 leading-relaxed">
+                <strong>Avertissement :</strong> Cette analyse est générée automatiquement sur la base de vos données déclaratives et ne constitue pas un conseil en investissement.
+            </div>
+        </div>
+    `;
+}
+
+function generateRebalanceResponse(amount) {
+    return `
+        <h4 class="font-bold text-emerald-400 text-base mb-2"><i class="fa-solid fa-scale-balanced"></i> Proposition de Rebalancement pour ${amount} €</h4>
+        <p class="text-xs text-slate-300 mb-3">Voici trois scénarios d'allocation basés sur vos objectifs et vos dérives actuelles :</p>
+        
+        <div class="space-y-4 text-xs">
+            <div class="bg-slate-900/40 p-3 rounded border border-slate-800">
+                <span class="font-bold text-white block text-sm mb-1">Scénario A — Aucun changement (Allocation Cible)</span>
+                <p class="text-slate-300 mb-2">Investir strictement selon les cibles définies pour chaque stratégie.</p>
+                <ul class="list-disc pl-4 text-slate-400 space-y-1 mb-2">
+                    <li>Achat <strong>VUAA</strong> : 600 € (Stratégie Long Terme)</li>
+                    <li>Achat <strong>O</strong> : 200 € (Stratégie Dividendes)</li>
+                    <li>Conserver en cash pour <strong>Wheel</strong> : 200 €</li>
+                </ul>
+                <span class="text-[10px] text-slate-500 block"><strong>Justification :</strong> Maintient l'équilibre théorique sans tenter de timer le marché.</span>
+            </div>
+
+            <div class="bg-slate-900/40 p-3 rounded border border-slate-800">
+                <span class="font-bold text-emerald-400 block text-sm mb-1">Scénario B — Réduction du risque (Recommandé)</span>
+                <p class="text-slate-300 mb-2">Privilégier les actifs sous-pondérés et réduire les concentrations technologiques.</p>
+                <ul class="list-disc pl-4 text-slate-400 space-y-1 mb-2">
+                    <li>Achat <strong>VUAA</strong> : 800 € (Renforcement du cœur de portefeuille)</li>
+                    <li>Conserver en cash pour <strong>Wheel</strong> : 200 €</li>
+                    <li><em>Aucun achat sur NVDA ou O (déjà sur-pondérés).</em></li>
+                </ul>
+                <span class="text-[10px] text-slate-500 block"><strong>Justification :</strong> Dilue la concentration sur NVDA et renforce la diversification globale.</span>
+            </div>
+
+            <div class="bg-slate-900/40 p-3 rounded border border-slate-800">
+                <span class="font-bold text-amber-400 block text-sm mb-1">Scénario C — Respect strict de la stratégie</span>
+                <p class="text-slate-300 mb-2">Corriger uniquement les écarts définis par l'utilisateur.</p>
+                <ul class="list-disc pl-4 text-slate-400 space-y-1 mb-2">
+                    <li>Achat <strong>ASML</strong> : 500 € (Sous-pondéré par rapport à NVDA dans la tech)</li>
+                    <li>Conserver en cash pour <strong>Wheel</strong> : 500 €</li>
+                </ul>
+                <span class="text-[10px] text-slate-500 block"><strong>Justification :</strong> Rééquilibre l'exposition interne de la stratégie de croissance.</span>
+            </div>
+        </div>
+    `;
+}
+
+function generateRisksResponse() {
+    return `
+        <h4 class="font-bold text-amber-400 text-base mb-2"><i class="fa-solid fa-triangle-exclamation"></i> Analyse des Risques du Portefeuille</h4>
+        <div class="space-y-3 text-xs text-slate-300">
+            <p>Voici les principaux facteurs de risque identifiés sur vos positions actuelles :</p>
+            <ol class="list-decimal pl-4 space-y-2">
+                <li><strong>Concentration sur NVIDIA (NVDA) :</strong> NVDA représente près de 20% de la valeur de votre portefeuille. Une correction sectorielle des semi-conducteurs ou de l'IA impacterait lourdement votre patrimoine.</li>
+                <li><strong>Risque d'assignation sur Options :</strong> Votre contrat AAPL-PUT-220 vous expose à une obligation d'achat de 44 000 $ si Apple chute sous 220 $. Assurez-vous d'avoir la marge ou le cash disponible.</li>
+                <li><strong>Sensibilité aux taux d'intérêt :</strong> Realty Income (O) est sensible aux taux d'intérêt élevés. Une baisse des taux de la Fed soutiendrait ce titre, mais une inflation persistante pourrait le maintenir sous pression.</li>
+            </ol>
+        </div>
+    `;
+}
+
+function generateWhatIfResponse(scenarioType) {
+    if (scenarioType === 'S&P 500 -30%') {
+        return `
+            <h4 class="font-bold text-red-400 text-base mb-2"><i class="fa-solid fa-circle-question"></i> Simulation : Krach de -30% sur le S&P 500</h4>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <span class="font-bold text-white block">Hypothèse de simulation :</span>
+                    <p class="text-slate-300">Baisse brutale et généralisée des marchés actions américains de 30% sur une période de 3 mois.</p>
+                </div>
+                <div>
+                    <span class="font-bold text-white block">Impact estimé sur vos positions :</span>
+                    <ul class="list-disc pl-4 text-slate-300 space-y-1">
+                        <li><strong>VUAA (S&P 500) :</strong> -30% (Perte latente de ~2 040 €)</li>
+                        <li><strong>NVDA (Beta élevé ~1.8) :</strong> -45% à -50% (Perte latente de ~8 000 €)</li>
+                        <li><strong>ASML (Beta ~1.3) :</strong> -35% (Perte latente de ~1 480 €)</li>
+                        <li><strong>O (Défensif, Beta ~0.6) :</strong> -15% (Perte latente de ~990 €)</li>
+                        <li><strong>AAPL Put :</strong> Assignation quasi-certaine sous 220 $.</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-900/50 p-2.5 rounded border border-slate-800">
+                    <span class="font-bold text-white block">Résultat global simulé :</span>
+                    <p class="text-slate-300">La valeur de votre portefeuille passerait de <strong>87 450 €</strong> à environ <strong>58 500 €</strong> (-33%).</p>
+                </div>
+                <p class="text-[10px] text-slate-500 italic">Attention : Cette simulation est purement théorique et basée sur des corrélations historiques. Elle ne constitue pas une prédiction exacte.</p>
+            </div>
+        `;
+    } else if (scenarioType === 'NVDA -50%') {
+        return `
+            <h4 class="font-bold text-red-400 text-base mb-2"><i class="fa-solid fa-circle-question"></i> Simulation : Chute de -50% sur NVIDIA (NVDA)</h4>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <span class="font-bold text-white block">Hypothèse :</span>
+                    <p class="text-slate-300">Correction sévère spécifique au secteur de l'IA ou déception majeure sur les résultats de NVDA.</p>
+                </div>
+                <div>
+                    <span class="font-bold text-white block">Impact direct :</span>
+                    <p class="text-slate-300">Votre ligne NVDA perdrait 8 600 € de valeur latente.</p>
+                </div>
+                <div class="bg-slate-900/50 p-2.5 rounded border border-slate-800">
+                    <span class="font-bold text-white block">Résultat global simulé :</span>
+                    <p class="text-slate-300">Votre patrimoine global reculerait de <strong>9.8%</strong> pour s'établir à <strong>78 850 €</strong>, démontrant l'importance de la diversification pour atténuer le risque spécifique.</p>
+                </div>
+            </div>
+        `;
+    } else {
+        return `
+            <h4 class="font-bold text-emerald-400 text-base mb-2"><i class="fa-solid fa-circle-question"></i> Simulation : Épargne mensuelle de 300 € sur 15 ans</h4>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <span class="font-bold text-white block">Hypothèse :</span>
+                    <p class="text-slate-300">Versement récurrent de 300 €/mois avec un rendement annuel moyen de 7% (historique S&P 500 net d'inflation).</p>
+                </div>
+                <div>
+                    <span class="font-bold text-white block">Projection chiffrée :</span>
+                    <ul class="list-disc pl-4 text-slate-300 space-y-1">
+                        <li>Capital total versé : 54 000 €</li>
+                        <li>Intérêts composés générés : ~41 200 €</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-900/50 p-2.5 rounded border border-slate-800">
+                    <span class="font-bold text-white block">Résultat futur estimé :</span>
+                    <p class="text-slate-300">La valeur finale de cette poche d'épargne dédiée serait d'environ <strong>95 200 €</strong> au bout de 15 ans.</p>
+                </div>
+            </div>
+        `;
+    }
+}
+
+// Quick Actions
+function triggerQuickAnalysis() {
+    switchView('copilot');
+    appendUserMessage("Analyse mon portefeuille");
+    processAiQuery("Analyse mon portefeuille");
+}
+
+function triggerRebalance() {
+    const amount = document.getElementById('rebalance-amount').value || 1000;
+    switchView('copilot');
+    appendUserMessage(`Comment investir mes prochains ${amount} € ?`);
+    processAiQuery(`Comment investir mes prochains ${amount} € ?`);
+}
+
+// Modals Management
+function openAddPositionModal() {
+    document.getElementById('modal-add-position').classList.remove('hidden');
+}
+
+function openAddStrategyModal() {
+    document.getElementById('modal-add-strategy').classList.remove('hidden');
+}
+
+function openAddThesisModal() {
+    document.getElementById('modal-add-thesis').classList.remove('hidden');
+}
+
+function openJournalModal() {
+    document.getElementById('modal-add-journal').classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+// Form Submissions
+function handleAddPositionSubmit(e) {
+    e.preventDefault();
+    const ticker = document.getElementById('pos-ticker').value.toUpperCase();
+    const name = document.getElementById('pos-name').value;
+    const qty = parseFloat(document.getElementById('pos-qty').value);
+    const price = parseFloat(document.getElementById('pos-price').value);
+    const sector = document.getElementById('pos-sector').value;
+    const country = document.getElementById('pos-country').value;
+    const thesis = document.getElementById('pos-thesis').value;
+
+    state.portfolio.positions.push({
+        ticker, name, qty, avgPrice: price, value: qty * price, perf: 0, sector, country, thesis
     });
 
-    csvParsedData.forEach(row => {
-      if (row.length < csvHeaders.length) return;
-      
-      const ticker = row[mappings['Ticker']];
-      const qty = parseFloat(row[mappings['Quantité']]);
-      const price = parseFloat(row[mappings['Prix']]);
-      const type = row[mappings['Type']].toUpperCase();
-
-      // Find or create asset
-      let asset = state.assets.find(a => a.ticker === ticker);
-      if (!asset) {
-        asset = {
-          id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-          ticker,
-          name: ticker,
-          category: 'Stock',
-          sector: 'Diversifié',
-          geography: 'Global',
-          currency: 'EUR',
-          account: 'PEA',
-          qty: 0,
-          pru: 0,
-          targetPercent: 0
-        };
-        state.assets.push(asset);
-      }
-
-      // Update asset quantity and PRU
-      if (type === 'BUY') {
-        const totalCost = (asset.qty * asset.pru) + (qty * price);
-        asset.qty += qty;
-        asset.pru = asset.qty > 0 ? totalCost / asset.qty : 0;
-      } else if (type === 'SELL') {
-        asset.qty = Math.max(0, asset.qty - qty);
-      }
-
-      // Add transaction
-      state.transactions.push({
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-        assetId: asset.id,
-        type,
+    // Add to history
+    state.history.unshift({
+        date: new Date().toISOString().split('T')[0],
+        type: 'Achat',
+        asset: ticker,
         qty,
         price,
-        fees: parseFloat(row[mappings['Frais']]) || 0,
-        date: row[mappings['Date']]
-      });
+        total: qty * price
     });
 
+    closeModal('modal-add-position');
+    e.target.reset();
     saveState();
-    alert('Importation réussie !');
-    // Reset wizard
-    document.getElementById('import-content-3').classList.add('hidden');
-    document.getElementById('import-content-1').classList.remove('hidden');
-    document.getElementById('import-step-2').classList.remove('text-blue-400');
-    document.getElementById('import-step-3').classList.remove('text-blue-400');
-  });
 }
 
-// Rebalancing Calculator Trigger
-function initRebalancingCalculator() {
-  document.getElementById('btn-calculate-rebalance').addEventListener('click', () => {
-    const amount = parseFloat(document.getElementById('rebalance-amount-input').value) || 0;
-    const results = calculateRebalancing(amount);
-    
-    const tbody = document.getElementById('rebalance-tbody');
-    tbody.innerHTML = '';
+function handleAddStrategySubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('strat-name').value;
+    const targetAlloc = parseFloat(document.getElementById('strat-target').value);
+    const rules = document.getElementById('strat-rules').value;
 
-    results.forEach(res => {
-      const row = document.createElement('tr');
-      row.className = 'border-b border-slate-800/50';
-      row.innerHTML = `
-        <td class="p-3 font-semibold">${res.ticker}</td>
-        <td class="p-3 text-right">${res.currentPercent.toFixed(1)}%</td>
-        <td class="p-3 text-right font-bold text-blue-400">+${res.allocatedAmount.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</td>
-        <td class="p-3 text-right">${res.newPercent.toFixed(1)}%</td>
-        <td class="p-3 text-right text-slate-400">${res.targetPercent}%</td>
-      `;
-      tbody.appendChild(row);
+    state.strategies.push({
+        id: name.toLowerCase().replace(/\s+/g, '-'),
+        name,
+        targetAlloc,
+        currentAlloc: 0,
+        rules,
+        compliance: 100
     });
-  });
+
+    closeModal('modal-add-strategy');
+    e.target.reset();
+    saveState();
 }
 
-// Modals Setup
-function initModals() {
-  const setupModal = (btnId, modalId, formId, submitCallback) => {
-    const btn = document.getElementById(btnId);
-    const modal = document.getElementById(modalId);
-    if (!btn || !modal) return;
+function handleAddThesisSubmit(e) {
+    e.preventDefault();
+    const ticker = document.getElementById('thesis-ticker-select').value;
+    const thesisText = document.getElementById('thesis-text').value;
 
-    btn.addEventListener('click', () => modal.classList.remove('hidden'));
-    
-    modal.querySelectorAll('.modal-close').forEach(closeBtn => {
-      closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
-    });
-
-    const form = document.getElementById(formId);
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        submitCallback(form);
-        modal.classList.add('hidden');
-        form.reset();
-      });
+    const pos = state.portfolio.positions.find(p => p.ticker === ticker);
+    if (pos) {
+        pos.thesis = thesisText;
     }
-  };
 
-  // Add Asset Modal
-  setupModal('btn-add-asset-modal', 'modal-add-asset', 'form-add-asset', (form) => {
-    const newAsset = {
-      id: Date.now().toString(),
-      ticker: document.getElementById('asset-ticker').value.toUpperCase(),
-      name: document.getElementById('asset-name').value,
-      category: document.getElementById('asset-category').value,
-      sector: document.getElementById('asset-sector').value || 'Diversifié',
-      geography: document.getElementById('asset-geography').value || 'Global',
-      currency: document.getElementById('asset-currency').value || 'EUR',
-      account: document.getElementById('asset-account').value || 'PEA',
-      qty: parseFloat(document.getElementById('asset-qty').value),
-      pru: parseFloat(document.getElementById('asset-pru').value),
-      targetPercent: parseFloat(document.getElementById('asset-target').value) || 0
-    };
-    state.assets.push(newAsset);
+    closeModal('modal-add-thesis');
+    e.target.reset();
     saveState();
-  });
+}
 
-  // Add Thesis Modal
-  setupModal('btn-add-thesis-modal', 'modal-add-thesis', 'form-add-thesis', (form) => {
-    const newThesis = {
-      id: Date.now().toString(),
-      assetId: document.getElementById('thesis-asset-select').value,
-      thesis: document.getElementById('thesis-text').value,
-      reasons: document.getElementById('thesis-risks').value,
-      targetPrice: parseFloat(document.getElementById('thesis-target-price').value) || 0,
-      expectedHoldingPeriod: document.getElementById('thesis-horizon').value || 'N/A',
-      risks: document.getElementById('thesis-risks').value || 'N/A',
-      invalidationCriteria: document.getElementById('thesis-invalidation').value || 'N/A',
-      confidenceScore: parseInt(document.getElementById('thesis-confidence').value) || 5
-    };
-    state.theses.push(newThesis);
+function handleAddJournalSubmit(e) {
+    e.preventDefault();
+    const asset = document.getElementById('journal-asset').value.toUpperCase();
+    const type = document.getElementById('journal-type').value;
+    const why = document.getElementById('journal-why').value;
+    const hypothesis = document.getElementById('journal-hypothesis').value;
+    const risk = document.getElementById('journal-risk').value;
+    const horizon = document.getElementById('journal-horizon').value;
+    const invalidation = document.getElementById('journal-invalidation').value;
+
+    state.journal.unshift({
+        id: 'j' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        asset, type, why, hypothesis, risk, horizon, invalidation
+    });
+
+    closeModal('modal-add-journal');
+    e.target.reset();
     saveState();
-  });
+}
 
-  // Add Wheel Cycle Modal
-  setupModal('btn-add-wheel-cycle-modal', 'modal-add-wheel-cycle', 'form-add-wheel-cycle', (form) => {
-    const underlying = document.getElementById('wheel-underlying').value.toUpperCase();
-    const type = document.getElementById('wheel-option-type').value;
-    const strike = parseFloat(document.getElementById('wheel-strike').value);
-    const premium = parseFloat(document.getElementById('wheel-premium').value);
-    const expiration = document.getElementById('wheel-expiration').value;
+// Data Management (Export/Import/Delete)
+function exportData() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", "investment_copilot_data.json");
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+}
 
-    const newCycle = {
-      id: Date.now().toString(),
-      underlyingAsset: underlying,
-      status: 'Active',
-      startDate: new Date().toISOString().split('T')[0],
-      premiumCollected: premium * 100,
-      realizedPnL: 0,
-      notes: `Cycle démarré par la vente d'un ${type} @ ${strike}$.`,
-      trades: [
-        {
-          id: Date.now().toString() + '-t',
-          type,
-          contractType: type === 'PUT' ? 'CSP' : 'CC',
-          strike,
-          expiration,
-          premium,
-          quantity: 1,
-          fees: 2.50,
-          status: 'OPEN',
-          underlyingPrice: strike
+function triggerImport() {
+    document.getElementById('import-file-input').click();
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedState = JSON.parse(e.target.result);
+            if (importedState.portfolio && importedState.strategies) {
+                state = importedState;
+                saveState();
+                alert('Données importées avec succès !');
+            } else {
+                alert('Format de fichier invalide.');
+            }
+        } catch (err) {
+            alert('Erreur lors de la lecture du fichier.');
         }
-      ]
     };
-    state.wheelCycles.push(newCycle);
-    saveState();
-  });
-
-  // Risk Settings Modal
-  setupModal('btn-risk-settings-modal', 'modal-risk-settings', 'form-risk-settings', (form) => {
-    state.riskSettings.maxAssetPercent = parseFloat(document.getElementById('risk-threshold-asset').value) || 15;
-    state.riskSettings.maxSectorPercent = parseFloat(document.getElementById('risk-threshold-sector').value) || 30;
-    state.riskSettings.maxWheelPercent = parseFloat(document.getElementById('risk-threshold-wheel').value) || 20;
-    saveState();
-  });
-
-  // Populate Thesis Asset Select
-  const populateThesisSelect = () => {
-    const select = document.getElementById('thesis-asset-select');
-    if (select) {
-      select.innerHTML = state.assets.map(a => `<option value="${a.id}">${a.ticker} - ${a.name}</option>`).join('');
-    }
-  };
-  document.getElementById('btn-add-thesis-modal').addEventListener('click', populateThesisSelect);
+    reader.readAsText(file);
 }
 
-// --- 6. UNIT TESTS RUNNER (Interactive) ---
-function runUnitTests() {
-  const results = [];
-  const assert = (condition, message) => {
-    results.push({
-      passed: !!condition,
-      message: message
-    });
-  };
-
-  // Test 1: P&L Calculation
-  const testAsset = { qty: 10, pru: 100 };
-  const mockMarketPrice = 120;
-  const pnl = (testAsset.qty * mockMarketPrice) - (testAsset.qty * testAsset.pru);
-  assert(pnl === 200, `Calcul P&L : Attendu 200, Obtenu ${pnl}`);
-
-  // Test 2: Allocation Gap
-  const target = 20;
-  const actual = 15;
-  const gap = target - actual;
-  assert(gap === 5, `Calcul d'écart d'allocation : Attendu 5, Obtenu ${gap}`);
-
-  // Test 3: Rebalancing Algorithm
-  const mockAmount = 1000;
-  const rebalanceResults = calculateRebalancing(mockAmount);
-  const totalAllocated = rebalanceResults.reduce((sum, r) => sum + r.allocatedAmount, 0);
-  assert(Math.abs(totalAllocated - mockAmount) < 0.01, `Rebalancement : Somme allouée (${totalAllocated.toFixed(2)} €) correspond au montant d'apport (${mockAmount} €)`);
-
-  // Test 4: Option Premium Sum
-  const mockCycle = { premiumCollected: 450 };
-  assert(mockCycle.premiumCollected === 450, "Calcul des primes d'options validé");
-
-  // Render results in modal
-  const container = document.getElementById('test-results-content');
-  container.innerHTML = '';
-  results.forEach((res, idx) => {
-    const div = document.createElement('div');
-    div.className = `p-2 rounded border ${res.passed ? 'bg-emerald-950/30 border-emerald-800 text-emerald-400' : 'bg-red-950/30 border-red-800 text-red-400'}`;
-    div.innerHTML = `<strong>Test ${idx + 1} : ${res.passed ? 'PASS' : 'FAIL'}</strong> - ${res.message}`;
-    container.appendChild(div);
-  });
-
-  document.getElementById('modal-test-results').classList.remove('hidden');
-  lucide.createIcons();
-}
-
-// --- 7. INITIALIZATION ---
-document.addEventListener('DOMContentLoaded', () => {
-  initNavigation();
-  initCSVImporter();
-  initRebalancingCalculator();
-  initModals();
-  
-  // Reset Data Button
-  document.getElementById('btn-reset-data').addEventListener('click', () => {
-    if (confirm('Voulez-vous vraiment réinitialiser toutes les données ?')) {
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      saveState();
+function clearAllData() {
+    if (confirm('Êtes-vous sûr de vouloir supprimer toutes vos données ? Cette action est irréversible.')) {
+        state = DEFAULT_STATE;
+        saveState();
+        alert('Toutes les données ont été réinitialisées.');
     }
-  });
-
-  // Run Tests Button
-  document.getElementById('btn-run-tests').addEventListener('click', runUnitTests);
-  
-  // Save Allocations Button
-  document.getElementById('btn-save-allocations').addEventListener('click', () => {
-    saveState();
-    alert('Allocations cibles enregistrées avec succès !');
-  });
-
-  // Initial Render
-  updateUI();
-  lucide.createIcons();
-
-  // Simulate live market updates every 10 seconds
-  setInterval(() => {
-    MarketDataService.refreshAll();
-    updateUI();
-  }, 10000);
-});
+}

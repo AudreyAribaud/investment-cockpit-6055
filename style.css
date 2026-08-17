@@ -1,69 +1,56 @@
-/* Custom Scrollbars */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom styles to complement Tailwind-like utility classes */
+body {
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+.nav-btn {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.nav-btn:hover {
+    color: #f1f5f9;
+    background-color: #1e293b;
+}
+
+.nav-btn.active {
+    color: #10b981;
+    background-color: #022c22;
+    font-weight: 600;
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+    width: 6px;
+    height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0f19;
+    background: #0f172a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 3px;
+    background: #334155;
+    border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+    background: #475569;
 }
 
-/* Navigation Active State */
-.nav-item {
-  color: #94a3b8;
-}
-.nav-item:hover {
-  background-color: #1e293b;
-  color: #f1f5f9;
-}
-.nav-item.active {
-  background-color: #1d4ed8;
-  color: #ffffff;
-}
-
-/* Wheel Timeline Visuals */
-.timeline-container {
-  position: relative;
-  padding-left: 1.5rem;
-}
-.timeline-container::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background-color: #334155;
-}
-.timeline-dot {
-  position: absolute;
-  left: 2px;
-  top: 4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: #3b82f6;
-  border: 2px solid #0b0f19;
-}
-
-/* Glassmorphism effects */
-.glass-panel {
-  background: rgba(21, 28, 44, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* Modal styling */
+.modal {
+    backdrop-filter: blur(4px);
+    transition: opacity 0.25s ease;
 }
 
 /* Custom animations */
-@keyframes pulse-slow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+@keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
 }
-.animate-pulse-slow {
-  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.animate-pulse-soft {
+    animation: pulse-soft 2s infinite;
 }
