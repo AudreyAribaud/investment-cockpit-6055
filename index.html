@@ -1,624 +1,346 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Investment Copilot</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f172a">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Investment Cockpit</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-slate-900 text-slate-100 font-sans antialiased">
-    <div class="min-h-screen flex flex-col md:flex-row">
-        <!-- Sidebar Navigation -->
-        <aside class="w-full md:w-64 bg-slate-950 border-r border-slate-800 flex flex-col justify-between shrink-0">
-            <div>
-                <div class="p-6 border-b border-slate-800 flex items-center gap-3">
-                    <div class="bg-emerald-500 text-slate-950 p-2 rounded-lg font-bold text-xl flex items-center justify-center w-10 h-10">
-                        <i class="fa-solid fa-chart-line"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-bold text-lg leading-none">Copilot</h1>
-                        <span class="text-xs text-slate-400">Investment V3</span>
-                    </div>
-                </div>
-                <nav class="p-4 space-y-1">
-                    <button onclick="switchView('dashboard')" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-wallet w-5"></i> Mon patrimoine
-                    </button>
-                    <button onclick="switchView('copilot')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-robot w-5"></i> Copilot IA
-                    </button>
-                    <button onclick="switchView('strategies')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-chess-knight w-5"></i> Stratégies & Coach
-                    </button>
-                    <button onclick="switchView('stockpicking')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-magnifying-glass-chart w-5"></i> Stock Picking
-                    </button>
-                    <button onclick="switchView('journal')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-book w-5"></i> Journal & Alertes
-                    </button>
-                    <button onclick="switchView('privacy')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all">
-                        <i class="fa-solid fa-shield-halved w-5"></i> Confidentialité
-                    </button>
-                </nav>
-            </div>
-            <div class="p-4 border-t border-slate-800 bg-slate-950/50">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs text-slate-400">Mode IA</span>
-                    <span id="ai-mode-badge" class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-medium">Demo</span>
-                </div>
-                <p class="text-[10px] text-slate-500 leading-relaxed">L'IA ne remplace pas un conseiller financier agréé.</p>
-            </div>
-        </aside>
+<body class="dark-theme">
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <i class="fa-solid fa-chart-pie brand-icon"></i>
+        <h2>InvestCockpit</h2>
+      </div>
+      <nav class="sidebar-menu">
+        <button class="nav-btn active" data-target="dashboard">
+          <i class="fa-solid fa-gauge"></i> <span>Tableau de bord</span>
+        </button>
+        <button class="nav-btn" data-target="holdings">
+          <i class="fa-solid fa-wallet"></i> <span>Mes Actifs</span>
+        </button>
+        <button class="nav-btn" data-target="transactions">
+          <i class="fa-solid fa-list-check"></i> <span>Transactions</span>
+        </button>
+        <button class="nav-btn" data-target="calculator">
+          <i class="fa-solid fa-calculator"></i> <span>Calculateur</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="theme-toggle-btn" class="theme-toggle">
+          <i class="fa-solid fa-sun"></i> <span>Mode Clair</span>
+        </button>
+      </div>
+    </aside>
 
-        <!-- Main Content Area -->
-        <main class="flex-1 flex flex-col min-h-0 overflow-y-auto">
-            <!-- Top Disclaimer Banner -->
-            <div class="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 text-xs text-amber-400 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-triangle-exclamation text-sm shrink-0"></i>
-                    <span><strong>Avertissement :</strong> L'Investment Copilot fournit des analyses et simulations éducatives. Il ne constitue pas un conseil financier personnalisé.</span>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-amber-400 hover:text-amber-300"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <!-- Views Container -->
-            <div class="p-6 max-w-7xl w-full mx-auto space-y-6 flex-1">
-                
-                <!-- VIEW: DASHBOARD -->
-                <section id="view-dashboard" class="view-section space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div class="bg-slate-800/50 border border-slate-700/50 p-6 rounded-xl">
-                            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Patrimoine Total</span>
-                            <h2 id="dash-networth" class="text-3xl font-bold mt-1 text-white">87 450 €</h2>
-                            <span class="text-xs text-emerald-400 flex items-center gap-1 mt-2">
-                                <i class="fa-solid fa-arrow-trend-up"></i> +8.7% global
-                            </span>
-                        </div>
-                        <div class="bg-slate-800/50 border border-slate-700/50 p-6 rounded-xl cursor-pointer hover:border-emerald-500/30 transition-all" onclick="showHealthScoreDetails()">
-                            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Santé du Portefeuille</span>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <h2 id="dash-healthscore" class="text-3xl font-bold text-emerald-400">82</h2>
-                                <span class="text-sm text-slate-400">/ 100</span>
-                            </div>
-                            <span class="text-xs text-slate-400 flex items-center gap-1 mt-2 underline">Voir le détail du calcul</span>
-                        </div>
-                        <div class="bg-slate-800/50 border border-slate-700/50 p-6 rounded-xl cursor-pointer hover:border-amber-500/30 transition-all" onclick="switchView('journal')">
-                            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">À Surveiller</span>
-                            <h2 id="dash-alerts-count" class="text-3xl font-bold mt-1 text-amber-400">3 éléments</h2>
-                            <span class="text-xs text-slate-400 flex items-center gap-1 mt-2">Alertes actives</span>
-                        </div>
-                        <div class="bg-slate-800/50 border border-slate-700/50 p-6 rounded-xl">
-                            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Objectifs Actifs</span>
-                            <h2 id="dash-goals-count" class="text-3xl font-bold mt-1 text-white">2 objectifs</h2>
-                            <span class="text-xs text-slate-400 flex items-center gap-1 mt-2">Progression en cours</span>
-                        </div>
-                    </div>
-
-                    <!-- Health Score Modal / Detail Panel (Hidden by default) -->
-                    <div id="health-score-panel" class="hidden bg-slate-800/80 border border-emerald-500/30 p-6 rounded-xl space-y-4">
-                        <div class="flex justify-between items-center">
-                            <h3 class="font-bold text-lg text-white flex items-center gap-2">
-                                <i class="fa-solid fa-heart-pulse text-emerald-400"></i> Détail de l'Investment Health Score
-                            </h3>
-                            <button onclick="toggleHealthPanel()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm" id="health-score-breakdown">
-                            <!-- Dynamic content -->
-                        </div>
-                    </div>
-
-                    <!-- Main Dashboard Grid -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <!-- Left Column: Positions & Allocations -->
-                        <div class="lg:col-span-2 space-y-6">
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6">
-                                <div class="flex justify-between items-center mb-4">
-                                    <h3 class="font-bold text-lg text-white">Positions Actuelles</h3>
-                                    <button onclick="openAddPositionModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-                                        <i class="fa-solid fa-plus"></i> Ajouter
-                                    </button>
-                                </div>
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
-                                                <th class="py-3 px-2">Ticker</th>
-                                                <th class="py-3 px-2">Nom</th>
-                                                <th class="py-3 px-2 text-right">Qté</th>
-                                                <th class="py-3 px-2 text-right">P.R.U.</th>
-                                                <th class="py-3 px-2 text-right">Valeur</th>
-                                                <th class="py-3 px-2 text-right">Perf</th>
-                                                <th class="py-3 px-2">Secteur</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="positions-table-body" class="text-sm divide-y divide-slate-800/50">
-                                            <!-- Dynamic positions -->
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <!-- Goals Progress -->
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6">
-                                <h3 class="font-bold text-lg text-white mb-4">Suivi des Objectifs</h3>
-                                <div class="space-y-4" id="goals-list">
-                                    <!-- Dynamic goals -->
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right Column: Strategies & Copilot Quick Access -->
-                        <div class="space-y-6">
-                            <!-- Strategies Compliance -->
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6">
-                                <h3 class="font-bold text-lg text-white mb-4">Mes Stratégies</h3>
-                                <div class="space-y-4" id="dashboard-strategies-list">
-                                    <!-- Dynamic strategies -->
-                                </div>
-                            </div>
-
-                            <!-- Copilot Quick Box -->
-                            <div class="bg-gradient-to-br from-slate-800 to-slate-950 border border-emerald-500/20 rounded-xl p-6 space-y-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="bg-emerald-500/10 text-emerald-400 p-2.5 rounded-lg">
-                                        <i class="fa-solid fa-robot text-lg"></i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-bold text-white">Investment Copilot</h4>
-                                        <span class="text-xs text-emerald-400">Analyse disponible</span>
-                                    </div>
-                                </div>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    L'IA a analysé vos positions récentes. Elle détecte des opportunités de rééquilibrage et des incohérences stratégiques.
-                                </p>
-                                <div class="space-y-2">
-                                    <button onclick="triggerQuickAnalysis()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2 rounded-lg text-xs font-bold transition-all">
-                                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Lancer l'analyse automatique
-                                    </button>
-                                    <button onclick="switchView('copilot')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 rounded-lg text-xs font-bold transition-all">
-                                        Ouvrir le Chat IA
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- VIEW: COPILOT CHAT & TOOLS -->
-                <section id="view-copilot" class="view-section hidden space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <!-- Chat Interface -->
-                        <div class="lg:col-span-2 bg-slate-800/30 border border-slate-800 rounded-xl flex flex-col h-[650px]">
-                            <!-- Chat Header -->
-                            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-950/40 rounded-t-xl">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <h3 class="font-bold text-white">Assistant Copilot</h3>
-                                </div>
-                                <button onclick="clearChat()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1">
-                                    <i class="fa-solid fa-trash-can"></i> Effacer
-                                </button>
-                            </div>
-                            <!-- Chat Messages -->
-                            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 text-sm">
-                                <!-- Initial AI Message -->
-                                <div class="flex gap-3 max-w-[85%]">
-                                    <div class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                                        <i class="fa-solid fa-robot"></i>
-                                    </div>
-                                    <div class="bg-slate-800 p-3 rounded-xl rounded-tl-none space-y-2">
-                                        <p>Bonjour ! Je suis votre <strong>Investment Copilot</strong>. Je peux analyser votre portefeuille, simuler des scénarios de marché, ou vous aider à rééquilibrer vos investissements.</p>
-                                        <p class="text-xs text-slate-400">Sélectionnez une suggestion ci-dessous ou posez-moi une question personnalisée.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Suggestions Grid -->
-                            <div class="p-4 border-t border-slate-800/50 bg-slate-950/20">
-                                <span class="text-xs text-slate-400 block mb-2">Suggestions rapides :</span>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                                    <button onclick="sendSuggestedPrompt('Analyse mon portefeuille')" class="text-left bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 p-2 rounded-lg text-slate-300 transition-all">
-                                        "Analyse mon portefeuille"
-                                    </button>
-                                    <button onclick="sendSuggestedPrompt('Comment investir mes prochains 1 000 € ?')" class="text-left bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 p-2 rounded-lg text-slate-300 transition-all">
-                                        "Comment investir mes prochains 1 000 € ?"
-                                    </button>
-                                    <button onclick="sendSuggestedPrompt('Quels sont mes principaux risques ?')" class="text-left bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 p-2 rounded-lg text-slate-300 transition-all">
-                                        "Quels sont mes principaux risques ?"
-                                    </button>
-                                    <button onclick="sendSuggestedPrompt('Que se passe-t-il si le marché baisse de 30 % ?')" class="text-left bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 p-2 rounded-lg text-slate-300 transition-all">
-                                        "Que se passe-t-il si le marché baisse de 30 % ?"
-                                    </button>
-                                </div>
-                            </div>
-                            <!-- Chat Input -->
-                            <div class="p-4 border-t border-slate-800 bg-slate-950/40 rounded-b-xl">
-                                <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex gap-2">
-                                    <input type="text" id="chat-input" placeholder="Posez votre question sur votre portefeuille..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2.5 rounded-lg font-bold transition-all">
-                                        <i class="fa-solid fa-paper-plane"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <!-- AI Tools Sidebar -->
-                        <div class="space-y-6">
-                            <!-- Auto Analysis Trigger -->
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
-                                <h4 class="font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> Analyse Automatique
-                                </h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Générez un rapport complet instantané : résumé, points forts, risques, incohérences et opportunités.
-                                </p>
-                                <button onclick="triggerQuickAnalysis()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-lg text-xs font-bold transition-all">
-                                    Analyser mon portefeuille
-                                </button>
-                            </div>
-
-                            <!-- Rebalancing Tool -->
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
-                                <h4 class="font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-scale-balanced text-emerald-400"></i> Rebalancement IA
-                                </h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Indiquez un montant à investir pour obtenir 3 scénarios d'allocation optimisés.
-                                </p>
-                                <div class="flex gap-2">
-                                    <div class="relative flex-1">
-                                        <input type="number" id="rebalance-amount" placeholder="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-3 pr-8 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                        <span class="absolute right-3 top-2 text-xs text-slate-500">€</span>
-                                    </div>
-                                    <button onclick="triggerRebalance()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-3 py-2 rounded-lg text-xs font-bold transition-all">
-                                        Calculer
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- What-If Simulator -->
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
-                                <h4 class="font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-circle-question text-emerald-400"></i> Simulateur "Et si ?"
-                                </h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Simulez des chocs de marché ou des changements de versements.
-                                </p>
-                                <div class="grid grid-cols-1 gap-2">
-                                    <button onclick="sendSuggestedPrompt('Et si le S&P 500 perd 30 % ?')" class="text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-xs text-slate-300 transition-all">
-                                        "Et si le S&P 500 perd 30 % ?"
-                                    </button>
-                                    <button onclick="sendSuggestedPrompt('Et si NVDA perd 50 % ?')" class="text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-xs text-slate-300 transition-all">
-                                        "Et si NVDA perd 50 % ?"
-                                    </button>
-                                    <button onclick="sendSuggestedPrompt('Et si j\'investis 300 € par mois pendant 15 ans ?')" class="text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-xs text-slate-300 transition-all">
-                                        "Et si j'investis 300 €/mois pendant 15 ans ?"
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- VIEW: STRATEGIES & COACH -->
-                <section id="view-strategies" class="view-section hidden space-y-6">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <h2 class="text-2xl font-bold text-white">Strategy Coach</h2>
-                            <p class="text-sm text-slate-400">Vérifiez la conformité de vos positions avec vos règles d'investissement.</p>
-                        </div>
-                        <button onclick="openAddStrategyModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-plus"></i> Nouvelle Stratégie
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="strategies-coach-grid">
-                        <!-- Dynamic strategies with Coach audits -->
-                    </div>
-                </section>
-
-                <!-- VIEW: STOCK PICKING -->
-                <section id="view-stockpicking" class="view-section hidden space-y-6">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <h2 class="text-2xl font-bold text-white">Stock Picking Copilot</h2>
-                            <p class="text-sm text-slate-400">Investment Thesis Review : Comparez vos thèses initiales avec la situation actuelle.</p>
-                        </div>
-                        <button onclick="openAddThesisModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-plus"></i> Rédiger une Thèse
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="stock-picking-grid">
-                        <!-- Dynamic stock picking theses -->
-                    </div>
-                </section>
-
-                <!-- VIEW: JOURNAL & ALERTS -->
-                <section id="view-journal" class="view-section hidden space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <!-- Left: Journal & Transactions -->
-                        <div class="lg:col-span-2 space-y-6">
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6">
-                                <div class="flex justify-between items-center mb-4">
-                                    <h3 class="font-bold text-lg text-white">Journal de Décision IA</h3>
-                                    <button onclick="openJournalModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-                                        <i class="fa-solid fa-pen-to-square"></i> Documenter une Décision
-                                    </button>
-                                </div>
-                                <div class="space-y-4" id="journal-entries-list">
-                                    <!-- Dynamic journal entries -->
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6">
-                                <h3 class="font-bold text-lg text-white mb-4">Historique des Transactions</h3>
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
-                                                <th class="py-3 px-2">Date</th>
-                                                <th class="py-3 px-2">Type</th>
-                                                <th class="py-3 px-2">Actif</th>
-                                                <th class="py-3 px-2 text-right">Qté</th>
-                                                <th class="py-3 px-2 text-right">Prix</th>
-                                                <th class="py-3 px-2 text-right">Total</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="transactions-table-body" class="text-sm divide-y divide-slate-800/50">
-                                            <!-- Dynamic transactions -->
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right: Alerts Config & Active Alerts -->
-                        <div class="space-y-6">
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
-                                <h3 class="font-bold text-lg text-white">Alertes Intelligentes</h3>
-                                <div class="space-y-3" id="active-alerts-list">
-                                    <!-- Dynamic active alerts -->
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-4">
-                                <h3 class="font-bold text-lg text-white">Configuration des Seuils</h3>
-                                <div class="space-y-4 text-sm">
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Taille max d'une position (%)</label>
-                                        <input type="number" id="threshold-max-pos" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Dérive d'allocation max (%)</label>
-                                        <input type="number" id="threshold-drift" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Exposition max Wheel (%)</label>
-                                        <input type="number" id="threshold-wheel" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
-                                    </div>
-                                    <button onclick="saveAlertThresholds()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2 rounded-lg text-xs font-bold transition-all">
-                                        Enregistrer les seuils
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- VIEW: PRIVACY & SETTINGS -->
-                <section id="view-privacy" class="view-section hidden space-y-6">
-                    <div class="bg-slate-800/30 border border-slate-800 rounded-xl p-6 space-y-6">
-                        <div>
-                            <h2 class="text-2xl font-bold text-white">Sécurité & Confidentialité</h2>
-                            <p class="text-sm text-slate-400">Vos données financières sont sensibles. Vous gardez le contrôle total.</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-4">
-                                <h3 class="font-bold text-white text-base">Configuration de l'IA</h3>
-                                <div class="space-y-3 text-sm">
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Fournisseur IA</label>
-                                        <select id="ai-provider-select" onchange="toggleApiKeyInput()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                                            <option value="demo">Mode Démo (Simulé localement)</option>
-                                            <option value="openai">OpenAI (API Key)</option>
-                                            <option value="anthropic">Anthropic (API Key)</option>
-                                            <option value="custom">Serveur / Proxy personnalisé</option>
-                                        </select>
-                                    </div>
-                                    <div id="api-key-container" class="hidden">
-                                        <label class="block text-xs text-slate-400 mb-1">Clé API / Endpoint URL</label>
-                                        <input type="password" id="ai-api-key" placeholder="sk-..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                                        <span class="text-[10px] text-slate-500 mt-1 block">La clé est stockée uniquement dans votre navigateur localement.</span>
-                                    </div>
-                                    <button onclick="saveAiSettings()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold transition-all">
-                                        Enregistrer la configuration
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="space-y-4">
-                                <h3 class="font-bold text-white text-base">Gestion des Données</h3>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Par défaut, toutes vos données sont stockées localement dans votre navigateur (LocalStorage). Aucune donnée financière n'est envoyée à des serveurs tiers sans votre configuration d'API.
-                                </p>
-                                <div class="flex flex-wrap gap-2">
-                                    <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all">
-                                        <i class="fa-solid fa-download mr-1"></i> Exporter mes données
-                                    </button>
-                                    <button onclick="triggerImport()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all">
-                                        <i class="fa-solid fa-upload mr-1"></i> Importer des données
-                                    </button>
-                                    <input type="file" id="import-file-input" class="hidden" onchange="importData(event)">
-                                    <button onclick="clearAllData()" class="bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 px-4 py-2 rounded-lg text-xs font-bold transition-all">
-                                        <i class="fa-solid fa-trash-can mr-1"></i> Supprimer toutes mes données
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-    </div>
-
-    <!-- MODAL: ADD POSITION -->
-    <div id="modal-add-position" class="modal hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-white">Ajouter une Position</h3>
-                <button onclick="closeModal('modal-add-position')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <form id="form-add-position" onsubmit="handleAddPositionSubmit(event)" class="space-y-3 text-sm">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Ticker</label>
-                        <input type="text" id="pos-ticker" required placeholder="ex: AAPL" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Nom</label>
-                        <input type="text" id="pos-name" required placeholder="ex: Apple Inc." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Quantité</label>
-                        <input type="number" step="any" id="pos-qty" required placeholder="10" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Prix Moyen (P.R.U.)</label>
-                        <input type="number" step="any" id="pos-price" required placeholder="150" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Secteur</label>
-                        <input type="text" id="pos-sector" required placeholder="ex: Technology" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Pays</label>
-                        <input type="text" id="pos-country" required placeholder="ex: US" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Thèse d'investissement initiale</label>
-                    <textarea id="pos-thesis" rows="3" placeholder="Pourquoi achetez-vous cette action ?" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-lg font-bold transition-all">
-                    Ajouter la position
-                </button>
-            </form>
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-title">
+          <h1 id="page-title">Tableau de bord</h1>
+          <p class="text-muted" id="current-date">Chargement...</p>
         </div>
-    </div>
-
-    <!-- MODAL: ADD STRATEGY -->
-    <div id="modal-add-strategy" class="modal hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-white">Nouvelle Stratégie</h3>
-                <button onclick="closeModal('modal-add-strategy')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <form id="form-add-strategy" onsubmit="handleAddStrategySubmit(event)" class="space-y-3 text-sm">
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Nom de la stratégie</label>
-                    <input type="text" id="strat-name" required placeholder="ex: Dividendes Croissants" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Allocation Cible (%)</label>
-                    <input type="number" id="strat-target" required placeholder="20" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Règles de la stratégie</label>
-                    <textarea id="strat-rules" rows="4" required placeholder="ex: Uniquement des aristocrates de dividendes, payout ratio < 70%..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-lg font-bold transition-all">
-                    Créer la stratégie
-                </button>
-            </form>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="quick-add-btn">
+            <i class="fa-solid fa-plus"></i> <span>Ajouter</span>
+          </button>
         </div>
-    </div>
+      </header>
 
-    <!-- MODAL: ADD THESIS -->
-    <div id="modal-add-thesis" class="modal hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-white">Rédiger une Thèse d'Investissement</h3>
-                <button onclick="closeModal('modal-add-thesis')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      <!-- Content Views -->
+      <div class="view-container">
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <!-- Key Metrics Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="text-muted">Valeur Totale</span>
+                <i class="fa-solid fa-vault icon-blue"></i>
+              </div>
+              <div class="metric-value" id="total-value">0,00 €</div>
+              <div class="metric-footer text-success" id="total-gain-percent">
+                <i class="fa-solid fa-arrow-trend-up"></i> +0.00%
+              </div>
             </div>
-            <form id="form-add-thesis" onsubmit="handleAddThesisSubmit(event)" class="space-y-3 text-sm">
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Sélectionner une Position</label>
-                    <select id="thesis-ticker-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                        <!-- Dynamic options -->
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Thèse d'investissement</label>
-                    <textarea id="thesis-text" rows="5" required placeholder="Décrivez pourquoi vous croyez en cette entreprise à long terme..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-lg font-bold transition-all">
-                    Enregistrer la thèse
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL: DOCUMENT JOURNAL -->
-    <div id="modal-add-journal" class="modal hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4">
-            <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-white">Documenter une Décision</h3>
-                <button onclick="closeModal('modal-add-journal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="text-muted">Plus/Moins-value</span>
+                <i class="fa-solid fa-chart-line icon-green"></i>
+              </div>
+              <div class="metric-value" id="total-gain-absolute">0,00 €</div>
+              <div class="metric-footer" id="total-gain-status">
+                Depuis le début
+              </div>
             </div>
-            <form id="form-add-journal" onsubmit="handleAddJournalSubmit(event)" class="space-y-3 text-sm">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Actif / Ticker</label>
-                        <input type="text" id="journal-asset" required placeholder="ex: AAPL" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Type d'opération</label>
-                        <select id="journal-type" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                            <option value="Achat">Achat</option>
-                            <option value="Vente">Vente</option>
-                            <option value="Option">Option (Wheel)</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Pourquoi j'achète / je vends ?</label>
-                    <textarea id="journal-why" rows="2" required placeholder="Raison principale de la décision..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Hypothèse clé</label>
-                        <input type="text" id="journal-hypothesis" required placeholder="ex: Croissance de 15% de l'IA" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Risque majeur identifié</label>
-                        <input type="text" id="journal-risk" required placeholder="ex: Concurrence accrue" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Horizon d'investissement</label>
-                        <input type="text" id="journal-horizon" required placeholder="ex: 5 ans, 45 jours (options)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Condition d'invalidation</label>
-                        <input type="text" id="journal-invalidation" required placeholder="ex: Baisse de marge sous 20%" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-lg font-bold transition-all">
-                    Enregistrer dans le Journal
-                </button>
-            </form>
-        </div>
-    </div>
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="text-muted">Investissement Initial</span>
+                <i class="fa-solid fa-piggy-bank icon-purple"></i>
+              </div>
+              <div class="metric-value" id="total-invested">0,00 €</div>
+              <div class="metric-footer text-muted">
+                Fonds propres injectés
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="text-muted">Liquidités</span>
+                <i class="fa-solid fa-coins icon-yellow"></i>
+              </div>
+              <div class="metric-value" id="cash-balance">0,00 €</div>
+              <div class="metric-footer text-muted">
+                Prêt à être déployé
+              </div>
+            </div>
+          </div>
 
-    <script src="app.js"></script>
+          <!-- Charts & Allocation Grid -->
+          <div class="dashboard-grid">
+            <div class="card chart-card">
+              <h3>Évolution du Portefeuille</h3>
+              <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <h3>Allocation d'Actifs</h3>
+              <div class="chart-container">
+                <canvas id="allocationChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="card table-card">
+            <div class="card-header">
+              <h3>Transactions Récentes</h3>
+              <button class="btn btn-secondary btn-sm" onclick="app.switchView('transactions')">Voir tout</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Actif</th>
+                    <th>Type</th>
+                    <th>Quantité</th>
+                    <th>Prix</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-transactions-list">
+                  <!-- Dynamic content -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: HOLDINGS -->
+        <section id="view-holdings" class="view">
+          <div class="view-header-actions">
+            <h2>Répartition de vos investissements</h2>
+            <button class="btn btn-primary" id="add-asset-btn">
+              <i class="fa-solid fa-plus"></i> Ajouter un Actif
+            </button>
+          </div>
+          <div class="holdings-grid" id="holdings-container">
+            <!-- Dynamic cards -->
+          </div>
+        </section>
+
+        <!-- VIEW: TRANSACTIONS -->
+        <section id="view-transactions" class="view">
+          <div class="view-header-actions">
+            <h2>Historique des Transactions</h2>
+            <button class="btn btn-primary" id="add-transaction-btn">
+              <i class="fa-solid fa-plus"></i> Nouvelle Transaction
+            </button>
+          </div>
+          <div class="card table-card">
+            <div class="table-filters">
+              <input type="text" id="search-transaction" placeholder="Rechercher un actif...">
+              <select id="filter-type">
+                <option value="all">Tous les types</option>
+                <option value="buy">Achat</option>
+                <option value="sell">Vente</option>
+                <option value="dividend">Dividende</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Actif</th>
+                    <th>Type</th>
+                    <th>Quantité</th>
+                    <th>Prix Unitaire</th>
+                    <th>Frais</th>
+                    <th>Total</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="full-transactions-list">
+                  <!-- Dynamic content -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CALCULATOR -->
+        <section id="view-calculator" class="view">
+          <h2>Simulateur d'Intérêts Composés</h2>
+          <p class="text-muted">Projetez la croissance future de vos investissements.</p>
+          <div class="calculator-grid">
+            <div class="card">
+              <form id="calc-form">
+                <div class="form-group">
+                  <label for="calc-initial">Capital Initial (€)</label>
+                  <input type="number" id="calc-initial" value="10000" required>
+                </div>
+                <div class="form-group">
+                  <label for="calc-monthly">Versement Mensuel (€)</label>
+                  <input type="number" id="calc-monthly" value="300" required>
+                </div>
+                <div class="form-group">
+                  <label for="calc-rate">Taux d'intérêt annuel estimé (%)</label>
+                  <input type="number" id="calc-rate" value="7" step="0.1" required>
+                </div>
+                <div class="form-group">
+                  <label for="calc-years">Durée de l'épargne (années)</label>
+                  <input type="number" id="calc-years" value="15" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Calculer la projection</button>
+              </form>
+            </div>
+            <div class="card result-card">
+              <h3>Projection Future</h3>
+              <div class="calc-result-value" id="calc-result-total">0,00 €</div>
+              <div class="calc-breakdown">
+                <div class="breakdown-item">
+                  <span class="text-muted">Total Versé</span>
+                  <strong id="calc-result-invested">0,00 €</strong>
+                </div>
+                <div class="breakdown-item">
+                  <span class="text-muted">Intérêts Générés</span>
+                  <strong class="text-success" id="calc-result-interest">0,00 €</strong>
+                </div>
+              </div>
+              <div class="chart-container" style="height: 200px; margin-top: 20px;">
+                <canvas id="calcChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD/EDIT ASSET -->
+  <div class="modal" id="asset-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="asset-modal-title">Ajouter un Actif</h3>
+        <button class="close-modal">&times;</button>
+      </div>
+      <form id="asset-form">
+        <input type="hidden" id="asset-id">
+        <div class="form-group">
+          <label for="asset-name">Nom de l'actif (ex: Apple, Bitcoin, Assurance Vie)</label>
+          <input type="text" id="asset-name" required placeholder="ex: Apple Inc.">
+        </div>
+        <div class="form-group">
+          <label for="asset-ticker">Ticker / Symbole</label>
+          <input type="text" id="asset-ticker" required placeholder="ex: AAPL">
+        </div>
+        <div class="form-group">
+          <label for="asset-category">Catégorie</label>
+          <select id="asset-category" required>
+            <option value="Actions">Actions</option>
+            <option value="Crypto">Crypto-monnaies</option>
+            <option value="Immobilier">Immobilier</option>
+            <option value="Cash">Liquidités / Épargne</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="asset-current-price">Prix actuel du marché (€)</label>
+          <input type="number" id="asset-current-price" step="0.01" required placeholder="0.00">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary close-modal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD/EDIT TRANSACTION -->
+  <div class="modal" id="transaction-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="transaction-modal-title">Nouvelle Transaction</h3>
+        <button class="close-modal">&times;</button>
+      </div>
+      <form id="transaction-form">
+        <input type="hidden" id="transaction-id">
+        <div class="form-group">
+          <label for="tx-asset">Actif concerné</label>
+          <select id="tx-asset" required>
+            <!-- Dynamic list of assets -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tx-type">Type de transaction</label>
+          <select id="tx-type" required>
+            <option value="buy">Achat</option>
+            <option value="sell">Vente</option>
+            <option value="dividend">Dividende</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="tx-qty">Quantité</label>
+            <input type="number" id="tx-qty" step="0.00001" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="tx-price">Prix unitaire (€)</label>
+            <input type="number" id="tx-price" step="0.01" required placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="tx-fee">Frais (€)</label>
+            <input type="number" id="tx-fee" step="0.01" value="0" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="tx-date">Date</label>
+            <input type="date" id="tx-date" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary close-modal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">Message</div>
+
+  <script src="app.js"></script>
 </body>
 </html>

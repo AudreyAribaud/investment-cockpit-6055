@@ -1,21 +1,21 @@
 {
-  "short_name": "Copilot IA",
-  "name": "Investment Copilot IA",
-  "icons": [
-    {
-      "src": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=192&q=80",
-      "type": "image/png",
-      "sizes": "192x192"
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=512&q=80",
-      "type": "image/png",
-      "sizes": "512x512"
-    }
-  ],
-  "start_url": "/index.html",
+  "name": "Investment Cockpit",
+  "short_name": "InvestCockpit",
+  "start_url": "index.html",
+  "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "display": "standalone",
-  "orientation": "portrait"
+  "description": "Suivez et optimisez vos investissements en temps réel.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3141/3141143.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3141/3141143.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
